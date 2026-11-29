@@ -38,13 +38,18 @@ The cards work on top of the integrations you already use — [Bambu Lab](https:
 - Two cards: a full **3D Printer Card** (`custom:printer-3d-card`) and a compact **3D Printer Mini Card** (`custom:printer-3d-mini-card`)
 - Bambu Lab, OctoPrint, Moonraker (Klipper) and PrusaLink printers, several printers supported, the Bambu Lab AMS units merged with their printer
 - Illustrated header (90 px, full and mini card): the drawn printer on a workshop bench, animated by its state, the name and the status (with the progress while printing) on the wall, a bench strip at the bottom; night picture with a dark Home Assistant theme, day picture with a light one, or forced with `illustration_theme`; `illustration: false` brings back the classic header
+- **Bambu Lab printers drawn as themselves** (`printer_picture: model`, the default for a Bambu Lab printer): A1 and A1 mini (open bed-slingers, by an AMS Lite), P1P (open frame), P1S, X1 Carbon / X1E and H2D (enclosed, on an AMS), recognized from the device's model, in the header and on the stage; the light on or off as the printer's (chamber) light. The live data is placed where it belongs on the drawing: the nozzle temperature on the toolhead and the bed's on the bed (with their target while heating), the status on the printer's screen, a light button on the light, the Wi-Fi signal in the corner (green to red with the dBm), the print's preview standing on the bed and filled up to the layer printed, and the AMS under the printer with the slot in use outlined and its humidity beside it. The camera shows **through the printer's window** (its glass door, or the frame of an open printer), the temperatures in its corners. Other brands and unknown models keep the generic drawn printer (`printer_picture: drawn` for everyone)
+- Bambu Lab speed profile as buttons (Silent / Standard / Sport / Ludicrous) during a print, that set it through the integration's speed select; read-only, with a note, when the printer takes no change (cloud mode with no select, controls blocked)
+- Bambu Lab hybrid / developer mode: when it blocks the controls, a notice says why Pause, Resume and Stop are missing instead of hiding them silently
+- Power and current of the printer's smart plug (the power and current sensors of the `power_entity`'s device, or set in `entities`), and an optional 24 h history (`show_history`): the plug's power, the nozzle and bed temperatures, the AMS temperature and humidity — fetched only once its section is unfolded
+- Health line: online, HMS errors and a firmware update available (Bambu Lab)
 - The print's stage: its preview (Bambu Lab cover image, PrusaLink and Moonraker previews) filling up layer by layer — what is left faded, the printed part in color under a level line in the state's color — or the camera, **live** through Home Assistant's own player (WebRTC, HLS or MJPEG), switched by the round button in the corner (the choice is kept per printer in the browser) and opened full size by the other one; the drawn printer when there is neither
 - Big percentage, remaining time and estimated end above a progress bar in the state's color, animated by the state (see [Animations](#animations)): a highlight runs along it while printing, stripes slide while preparing, it breathes when paused
 - Mini card: a progress ring around a drawn printer, animated by its state: the toolhead sweeps across and the spool turns while printing, heat rises while preparing, the toolhead parks when paused, the part sparkles when finished, the alert badge blinks on an error
 - Header icon of a 3D printer with the integration's logo as a badge (opens its site), tinted with the printer state: blue printing or preparing, orange paused, green finished, red on an error or offline, grey idle; buttons in the integration's color
 - Remaining time and estimated end (computed from each other when the integration gives only one), current / total layers, the Bambu Lab stage (heating, levelling, filament change…) and its HMS error messages
 - Nozzle (or left and right nozzles on a dual-nozzle Bambu Lab), bed and chamber temperatures, with their target while heating
-- Bambu Lab AMS and external spool: each spool drawn in its filament's color, as full as what is left, with its type, name and remaining percentage (amber, then red when running low); the spool in use outlined and turning while printing; the empty slot dashed; AMS humidity and temperature
+- Bambu Lab AMS and external spool: each spool drawn in its filament's color, as full as what is left, with its type, name and remaining percentage (amber, then red when running low); the spool in use outlined and turning while printing; the empty slot dashed; AMS humidity and temperature as gauges, with the humidity level (1 to 5)
 - Print job details: start time, weight, filament length, speed, material and file
 - Pause / resume / stop buttons, each with a confirmation at the top of the card, and a light button (chamber light, case light…)
 - Collapsible sections (print job folded by default), folded back by a click anywhere else
@@ -59,7 +64,7 @@ The cards work on top of the integrations you already use — [Bambu Lab](https:
 
 | Integration | Printers | What the cards show |
 |---|---|---|
-| <img src="https://raw.githubusercontent.com/juju35/ha-3d-printer-card/main/images/bambu_lab.png" alt="" width="16"> [Bambu Lab](https://github.com/greghesp/ha-bambulab) (custom, `bambu_lab`) | Bambu Lab X1, P1, A1, H2D… | Everything: state and stage, progress, remaining time and end, layers, nozzle(s) / bed / chamber, **AMS and external spool**, HMS errors, cover image, camera, chamber light, pause / resume / stop, weight, length, speed profile |
+| <img src="https://raw.githubusercontent.com/juju35/ha-3d-printer-card/main/images/bambu_lab.png" alt="" width="16"> [Bambu Lab](https://github.com/greghesp/ha-bambulab) (custom, `bambu_lab`) | Bambu Lab X1, P1, A1, H2D… | Everything: state and stage, progress, remaining time and end, layers, nozzle(s) / bed / chamber, **AMS and external spool**, HMS errors, cover image, camera, chamber light, pause / resume / stop, weight, length, speed profile and its select, Wi-Fi signal, online, firmware update, hybrid mode |
 | <img src="https://raw.githubusercontent.com/juju35/ha-3d-printer-card/main/images/octoprint.png" alt="" width="16"> [OctoPrint](https://www.home-assistant.io/integrations/octoprint/) (core) | Any printer driven by OctoPrint | State, progress, estimated finish and start time, tool and bed (and chamber) temperatures, file, printing error, camera, pause / resume / stop |
 | <img src="https://raw.githubusercontent.com/juju35/ha-3d-printer-card/main/images/moonraker.png" alt="" width="16"> [Moonraker](https://github.com/marcolivierarsenault/moonraker-home-assistant) (custom, `moonraker`) | Klipper printers (Voron, Creality K1 with Moonraker, RatRig…) | Print state (or Klipper state), progress, time left and ETA, layers, extruder / bed / chamber temperatures and targets, file, filament used, speed, thumbnail, cameras, lights, pause / resume / cancel |
 | <img src="https://raw.githubusercontent.com/juju35/ha-3d-printer-card/main/images/prusalink.png" alt="" width="16"> [PrusaLink](https://www.home-assistant.io/integrations/prusalink/) (core) | Prusa MK4, MK3.9, XL, MINI, CORE One… | State, progress, start and finish time, nozzle and bed temperatures and targets, file, material, speed, job preview, pause / resume / cancel |
@@ -137,6 +142,10 @@ show_temperatures: true
 show_ams: true
 show_job: true
 show_camera: true
+show_speed: true
+show_health: true
+show_history: true
+printer_picture: model
 media_view: print
 camera_view: live
 collapsed:
@@ -146,6 +155,8 @@ light_entity: light.x1_carbon_chamber_light
 power_entity: switch.x1_carbon_plug
 entities:
   chamber: sensor.enclosure_temperature
+  power_w: sensor.x1_carbon_plug_power
+  current: sensor.x1_carbon_plug_current
 language: fr
 ```
 
@@ -167,6 +178,7 @@ language: fr
 | `title` | both | Device name | Card title |
 | `illustration` | both | `true` | Illustrated header: the printer on its workshop bench, drawn in its state, with the status pill on the title's line. `false`: classic header with the status chip |
 | `illustration_theme` | both | `auto` | Picture of the illustrated header: `auto` (follows the Home Assistant theme: night with a dark theme, day with a light theme), `day` or `night` |
+| `printer_picture` | both | `model` | Picture of a Bambu Lab printer: `model` draws it as itself (A1, A1 mini, P1P, P1S, X1 / X1E, H2D, recognized from its device's model) with the live data placed on it and the camera through its window; `drawn` keeps the generic drawn printer and the plain stage. Other printers always get the generic one. The drawn stage keeps its shape, at most 440 px high, centred on a wide card |
 | `show_title` | both | `true` | Show the title in the header (e.g. `false` under a section heading of your own) |
 | `show_subtitle` | both | `true` | Show the subtitle under the title: the file being printed, else the printer model (compact mini card with the illustration: the progress) |
 | `show_controls` | both | `true` | Pause / resume / stop buttons while a print is under way, each asking for a confirmation |
@@ -176,14 +188,17 @@ language: fr
 | `show_temperatures` | both | `true` | Nozzle, bed and chamber temperatures |
 | `show_ams` | both | `true` | Filaments of the Bambu Lab AMS units and external spool |
 | `show_job` | both | `true` | Print job details: start time, weight, filament length, speed, material, file |
+| `show_speed` | both | `true` | Bambu Lab speed profile as buttons during a print (read-only when the printer takes no change); out of a print, the profile stays a tile of the print job |
+| `show_health` | both | `true` | Health line: online, HMS errors, firmware update (and the Wi-Fi signal when the picture does not show it) |
+| `show_history` | both | `false` | 24 h history section (folded by default, see `collapsed`): smart plug power, nozzle and bed temperatures, AMS temperature and humidity, from Home Assistant's history |
 | `show_camera` | both | `true` | The camera on the stage (click it, or its corner button, to open it full size) |
 | `media_view` | both | `print` | Picture the stage shows first: `print` (the preview) or `camera`. Once switched with the corner button, the choice is kept per printer in the browser. The other one shows when the first has no picture |
 | `camera_view` | both | `live` | `live`: the camera streams through Home Assistant's player (its snapshot, refreshed every 10 s, until the player is loaded); `auto`: the camera's snapshot, refreshed every 10 s |
-| `collapsed` | both | `[job]` | Sections folded by default, among `ams` and `job` (the former `camera` is ignored; `[]` to unfold everything). Click a section title (or Tab to it and press Enter or Space) to fold or unfold it; a click anywhere else folds them back |
+| `collapsed` | both | `[job, history]` | Sections folded by default, among `ams`, `job` and `history` (the former `camera` is ignored; `[]` to unfold everything). Click a section title (or Tab to it and press Enter or Space) to fold or unfold it; a click anywhere else folds them back |
 | `camera_entity` | both | — | Camera or image entity to show instead of the integration's camera |
 | `light_entity` | both | — | Light or switch entity for the light button |
-| `power_entity` | both | — | Switch (a smart plug, Zigbee or other), light or input boolean that powers the printer: adds a power button. Turning it on is immediate; turning it off asks for a confirmation (which warns when a print is under way). The button stays while the printer is off or offline |
-| `entities` | both | — | Entities set by hand, by key, on top of the ones found: `status`, `progress`, `remaining`, `end_time`, `start_time`, `layer`, `total_layers`, `nozzle`, `nozzle_target`, `bed`, `bed_target`, `chamber`, `chamber_target`, `file`, `cover`, `camera`, `light`, `power`, `pause`, `resume`, `continue`, `stop`, `weight`, `length`, `speed`, `material`. YAML only (the visual editor keeps it) |
+| `power_entity` | both | — | Switch (a smart plug, Zigbee or other), light or input boolean that powers the printer: adds a power button. Turning it on is immediate; turning it off asks for a confirmation (which warns when a print is under way). The button stays while the printer is off or offline. The power (W) and current (A) sensors of the same device show as tiles |
+| `entities` | both | — | Entities set by hand, by key, on top of the ones found: `status`, `progress`, `remaining`, `end_time`, `start_time`, `layer`, `total_layers`, `nozzle`, `nozzle_target`, `bed`, `bed_target`, `chamber`, `chamber_target`, `file`, `cover`, `camera`, `light`, `power`, `power_w`, `current`, `wifi`, `online`, `firmware`, `hybrid`, `speed_select`, `pause`, `resume`, `continue`, `stop`, `weight`, `length`, `speed`, `material`. YAML only (the visual editor keeps it) |
 | `language` | both | Auto | Force language: `fr`, `en`, `de`, `es`, `sr`, `sr-Latn`, `it`, `nl`, `pt`, `pl`, `ro`, `da`, `sv`, `bg`, `ru`, `uk`, `hu`, `sk`, `cs`, `sl`, `lv` or `el` (auto-detects from HA settings) |
 
 ## Screenshots
@@ -226,17 +241,39 @@ On a failed print or an error, the red alert badge blinks and the header icon tu
 
 ### <img src="https://raw.githubusercontent.com/juju35/ha-3d-printer-card/main/images/bambu_lab.png" alt="" width="24"> Bambu Lab
 
-X1 Carbon with its AMS, printing: the preview filled up to layer 112 of 238, remaining time and end, progress bar, temperatures, the four AMS spools (the active one outlined, the empty one dashed, the low one in amber) and the external spool, print job details:
+X1 Carbon with its AMS, printing, drawn as itself: the nozzle and bed temperatures on the drawing, the status on its screen, the light button on the light, the Wi-Fi signal, the preview on the bed filled up to layer 112 of 238; under it remaining time and end, progress bar, the speed profile, the health line, the four AMS spools (the active one outlined, the empty one dashed, the low one in amber) and the external spool, print job details:
 
 | Light | Dark |
 |---|---|
 | <img src="https://raw.githubusercontent.com/juju35/ha-3d-printer-card/main/screenshots/card.png" alt="bambu lab card" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-3d-printer-card/main/screenshots/card-dark.png" alt="bambu lab card dark" width="400"> |
 
-The camera on the stage, after the corner button: live through Home Assistant's player (here its snapshot), with the buttons to go back to the print and to open the camera full size:
+The camera through the printer's glass door, after the corner button: live through Home Assistant's player (here its snapshot), the temperatures in its corners, with the buttons to go back to the drawing and to open the camera full size:
 
 | Light | Dark |
 |---|---|
 | <img src="https://raw.githubusercontent.com/juju35/ha-3d-printer-card/main/screenshots/card-camera-light.png" alt="camera on the stage" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-3d-printer-card/main/screenshots/card-camera.png" alt="camera on the stage dark" width="400"> |
+
+A1 with its AMS Lite, powered through a smart plug: the open bed-slinger with its light cone, the plug's power and current, a firmware update on the health line:
+
+| Light | Dark |
+|---|---|
+| <img src="https://raw.githubusercontent.com/juju35/ha-3d-printer-card/main/screenshots/card-a1.png" alt="bambu lab a1 card" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-3d-printer-card/main/screenshots/card-a1-dark.png" alt="bambu lab a1 card dark" width="400"> |
+
+The A1's camera through its frame, and the A1 while its hybrid / developer mode blocks the controls (a notice instead of Pause and Stop, the speed profile read-only):
+
+| Light | Dark |
+|---|---|
+| <img src="https://raw.githubusercontent.com/juju35/ha-3d-printer-card/main/screenshots/card-a1-camera-light.png" alt="a1 camera through its frame" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-3d-printer-card/main/screenshots/card-a1-camera.png" alt="a1 camera through its frame dark" width="400"> |
+
+| Light | Dark |
+|---|---|
+| <img src="https://raw.githubusercontent.com/juju35/ha-3d-printer-card/main/screenshots/card-a1-hybrid.png" alt="controls blocked by the hybrid mode" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-3d-printer-card/main/screenshots/card-a1-hybrid-dark.png" alt="controls blocked by the hybrid mode dark" width="400"> |
+
+The 24 h history (`show_history`), unfolded: the plug's power, the nozzle and bed temperatures:
+
+| Light | Dark |
+|---|---|
+| <img src="https://raw.githubusercontent.com/juju35/ha-3d-printer-card/main/screenshots/card-history.png" alt="24 h history" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-3d-printer-card/main/screenshots/card-history-dark.png" alt="24 h history dark" width="400"> |
 
 Mini card, and its detail view (detail button at the top right):
 
@@ -326,7 +363,7 @@ Each integration's states are mapped to the card's phases, which set the chip, t
 
 ### Controls
 
-Pause, Resume and Stop press the integration's own button entities (`button.press`), after a confirmation at the top of the card; Escape or Cancel closes it. They show only while a print is under way: Pause and Stop while printing or preparing, Resume and Stop while paused (on a PrusaLink printer that needs attention, Resume presses its **Continue** button). Bambu Lab and PrusaLink make a button unavailable when the printer cannot take it — no Pause or Stop while a Bambu Lab printer heats and levels, for instance: the card then greys it out. The light button toggles the light (or switch) entity: the light the integration names (Bambu Lab chamber light), else the printer's first light, or `light_entity`. With `power_entity` (the printer's smart plug), a power button turns the printer on at once and off after a confirmation at the top of the card — « The print under way will be lost » while a job runs; it stays shown while the printer is off or offline, so it can be turned back on from the card.
+Pause, Resume and Stop press the integration's own button entities (`button.press`), after a confirmation at the top of the card; Escape or Cancel closes it. They show only while a print is under way: Pause and Stop while printing or preparing, Resume and Stop while paused (on a PrusaLink printer that needs attention, Resume presses its **Continue** button). Bambu Lab and PrusaLink make a button unavailable when the printer cannot take it — no Pause or Stop while a Bambu Lab printer heats and levels, for instance: the card then greys it out. On a Bambu Lab printer, the speed buttons call `select.select_option` on the integration's speed select; with no select, or while it is unavailable or the hybrid mode blocks the controls, they only show the profile. The light button toggles the light (or switch) entity (on the model stage, the button on the drawn light): the light the integration names (Bambu Lab chamber light), else the printer's first light, or `light_entity`. With `power_entity` (the printer's smart plug), a power button turns the printer on at once and off after a confirmation at the top of the card — « The print under way will be lost » while a job runs; it stays shown while the printer is off or offline, so it can be turned back on from the card.
 
 ## Development
 

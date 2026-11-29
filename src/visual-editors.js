@@ -31,7 +31,7 @@ export class PrinterEditorBase extends HTMLElement {
     return [
       { name: "device", selector: { select: { mode: "dropdown", options: listPrinters(this._hass) } } },
       { name: "title", selector: { text: {} } },
-      ...this.constructor.extraFields(tr),
+      ...this.constructor.extraFields(tr, this._config),
       { type: "grid", name: "", schema: this.constructor.toggles.map(([name]) => ({ name, selector: { boolean: {} } })) },
       { name: "light_entity", selector: { entity: { domain: ["light", "switch"] } } },
       { name: "power_entity", selector: { entity: { domain: ["switch", "light", "input_boolean"] } } },
@@ -89,19 +89,25 @@ export class PrinterCardEditor extends PrinterEditorBase {
       ["show_ams", true],
       ["show_job", true],
       ["show_camera", true],
+      ["show_speed", true],
+      ["show_health", true],
+      ["show_history", false],
     ];
   }
 
   static get defaults() {
-    return { collapsed: DEFAULT_COLLAPSED, illustration_theme: "auto", media_view: "print", camera_view: "live" };
+    return { collapsed: DEFAULT_COLLAPSED, illustration_theme: "auto", printer_picture: "model", media_view: "print", camera_view: "live" };
   }
 
-  static extraFields(tr) {
+  static extraFields(tr, config = {}) {
+    // The history section can be folded only when it is shown.
+    const sections = SECTIONS.filter((k) => k !== "history" || config.show_history === true);
     return [
       { name: "illustration_theme", selector: { select: { mode: "dropdown", options: ["auto", "day", "night"].map((value) => ({ value, label: tr(`theme_${value}`) })) } } },
+      { name: "printer_picture", selector: { select: { mode: "dropdown", options: ["model", "drawn"].map((value) => ({ value, label: tr(`picture_${value}`) })) } } },
       {
         name: "collapsed",
-        selector: { select: { multiple: true, mode: "list", options: SECTIONS.map((value) => ({ value, label: tr(value) })) } },
+        selector: { select: { multiple: true, mode: "list", options: sections.map((value) => ({ value, label: tr(value) })) } },
       },
       { name: "media_view", selector: { select: { mode: "dropdown", options: ["print", "camera"].map((value) => ({ value, label: tr(`media_${value}`) })) } } },
       { name: "camera_view", selector: { select: { mode: "dropdown", options: ["live", "auto"].map((value) => ({ value, label: tr(`camera_${value}`) })) } } },

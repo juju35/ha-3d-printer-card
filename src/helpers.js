@@ -39,6 +39,10 @@ export const NUM_FMT = {};
 export const fmtUnit = (v, unit, locale, digits = 0) =>
   (NUM_FMT[`${locale}|${unit}|${digits}`] ??= new Intl.NumberFormat(locale, { style: "unit", unit, unitDisplay: "short", maximumFractionDigits: digits })).format(v);
 
+// A plain number in the locale, with up to `digits` decimals (units Intl does not know, as W and A, are added after it).
+export const fmtNum = (v, locale, digits = 0) =>
+  (NUM_FMT[`${locale}|#|${digits}`] ??= new Intl.NumberFormat(locale, { maximumFractionDigits: digits, minimumFractionDigits: digits })).format(v);
+
 // A duration in hours, as "1 h 23 min", "45 min" or "12 h".
 export const fmtHours = (h, locale) => {
   if (h === null || h === undefined || !Number.isFinite(h)) return "—";

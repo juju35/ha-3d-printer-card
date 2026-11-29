@@ -51,6 +51,11 @@ export const KEYS = {
     humidity_index: "humidity_index",
     humidity: "humidity",
     ams_temp: "ams_temp",
+    wifi_signal: "wifi",
+    online: "online",
+    firmware_update: "firmware",
+    hybrid_mode_blocks_control: "hybrid",
+    printing_speed: "speed_select",
   },
   octoprint: { status: "status", file_name: "file" },
   moonraker: {},
@@ -122,7 +127,20 @@ export const NAMES = {
 };
 
 // Domains each key may come from: a key found on another domain is left out.
-export const KEY_DOMAINS = { cover: ["image", "camera"], camera: ["camera", "image"], light: ["light", "switch"], pause: ["button"], resume: ["button"], stop: ["button"], continue: ["button"] };
+export const KEY_DOMAINS = {
+  cover: ["image", "camera"],
+  camera: ["camera", "image"],
+  light: ["light", "switch"],
+  pause: ["button"],
+  resume: ["button"],
+  stop: ["button"],
+  continue: ["button"],
+  speed_select: ["select"],
+  firmware: ["update", "binary_sensor"],
+  online: ["binary_sensor"],
+  hybrid: ["binary_sensor"],
+  wifi: ["sensor"],
+};
 
 // State of the status entity → phase of the printer, per integration.
 export const PHASES = {
@@ -175,5 +193,5 @@ export const JOB_PHASES = new Set(["printing", "preparing", "paused", "attention
 // Animation of the progress ring, per phase (see RING_CSS).
 export const RING_ANIM = { printing: "anim-printing", preparing: "anim-preparing", paused: "anim-paused", attention: "anim-paused" };
 
-export const DEFAULT_COLLAPSED = ["job"];
-export const SECTIONS = ["ams", "job"];
+export const DEFAULT_COLLAPSED = ["job", "history"];
+export const SECTIONS = ["ams", "job", "history"];

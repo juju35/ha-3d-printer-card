@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
-import { devices, entities, NOW, states } from "./mock-states.mjs";
+import { devices, entities, history, NOW, states } from "./mock-states.mjs";
 import { unchanged } from "./pixels.mjs";
 import { gifs, shots } from "./screenshot-list.mjs";
 
@@ -65,7 +65,7 @@ const pageHtml = (theme, width) => `<!doctype html><html><head><meta charset="ut
 
 // Opens a card on a fresh page with the clock frozen at NOW (the mock times are relative to it) and the mock hass;
 // `overrides` patch the mock states for this capture only.
-async function openCard(browser, { file, type, config, theme, width, overrides }) {
+async function openCard(browser, { file, type, config, theme, width, overrides, history: withHistory }) {
   const context = await browser.newContext({ deviceScaleFactor: 2, viewport: { width: 1000, height: 2000 }, timezoneId: "UTC", locale: "en-US" });
   const page = await context.newPage();
   await page.clock.setFixedTime(NOW);
@@ -77,14 +77,17 @@ async function openCard(browser, { file, type, config, theme, width, overrides }
   await page.addScriptTag({ content: HA_CARD });
   await page.addScriptTag({ content: cardJs });
   await page.evaluate(
-    ({ type, config, states, entities, devices, overrides, theme }) => {
+    ({ type, config, states, entities, devices, overrides, theme, history }) => {
       for (const [id, o] of Object.entries(overrides || {})) states[id] = { ...states[id], ...o };
       const el = document.createElement(type);
       el.setConfig({ type: `custom:${type}`, ...config });
-      el.hass = { states, entities, devices, language: "en", locale: { language: "en" }, themes: { darkMode: theme === "dark" }, callService: () => {} };
+      const hass = { states, entities, devices, language: "en", locale: { language: "en" }, themes: { darkMode: theme === "dark" }, callService: () => {} };
+      // The 24 h history (history/history_during_period), for the captures that unfold it.
+      if (history) hass.callWS = () => Promise.resolve(history);
+      el.hass = hass;
       document.getElementById("root").appendChild(el);
     },
-    { type, config, states, entities, devices, overrides, theme },
+    { type, config, states, entities, devices, overrides, theme, history: withHistory ? history : null },
   );
   await waitImages(page);
   return page;
