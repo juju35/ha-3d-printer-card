@@ -17,6 +17,8 @@ export const shots = twins([
   { file: "card-a1", theme: "light", ...FULL, config: { device: "Bambu A1", power_entity: "switch.a1_plug" } },
   { file: "card-a1-camera", theme: "dark", ...FULL, config: { device: "Bambu A1", media_view: "camera", show_ams: false, show_job: false } },
   { file: "card-a1-hybrid", theme: "light", ...FULL, config: { device: "Bambu A1", show_ams: false, show_job: false }, overrides: hybrid },
+  // H2D: two nozzles (the one in use lit), its door open, its AMS 2 Pro drying, an AMS HT beside it.
+  { file: "card-h2d", theme: "dark", ...FULL, config: { device: "Bambu H2D", collapsed: [] } },
   { file: "card-history", theme: "light", ...FULL, history: true, config: { device: "Bambu A1", power_entity: "switch.a1_plug", show_history: true, collapsed: ["job"], show_ams: false, show_job: false } },
   { file: "card-octoprint", theme: "dark", ...FULL, config: { device: "Workshop printer" } },
   { file: "card-moonraker", theme: "light", ...FULL, config: { device: "Voron 2.4", collapsed: [] } },

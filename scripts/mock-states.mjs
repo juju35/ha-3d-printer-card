@@ -53,6 +53,19 @@ bambu("sensor.x1_carbon_speed_profile", "speed_profile", "standard");
 bambu("select.x1_carbon_printing_speed", "printing_speed", "standard", { options: ["silent", "standard", "sport", "ludicrous"] });
 bambu("sensor.x1_carbon_wi_fi_signal", "wifi_signal", "-52", { unit_of_measurement: "dBm", device_class: "signal_strength" });
 bambu("binary_sensor.x1_carbon_online", "online", "on", { device_class: "connectivity" });
+bambu("binary_sensor.x1_carbon_door", "door_open", "off", { device_class: "door" });
+bambu("sensor.x1_carbon_cooling_fan", "cooling_fan_speed", "80", { unit_of_measurement: "%" });
+bambu("sensor.x1_carbon_aux_fan", "aux_fan_speed", "40", { unit_of_measurement: "%" });
+bambu("sensor.x1_carbon_chamber_fan", "chamber_fan_speed", "0", { unit_of_measurement: "%" });
+bambu("fan.x1_carbon_cooling_fan", "cooling_fan", "on", { percentage: 80 });
+bambu("sensor.x1_carbon_print_elapsed_time", "print_elapsed_time", "74", { unit_of_measurement: "min", device_class: "duration" });
+bambu("sensor.x1_carbon_nozzle_diameter", "nozzle_diameter", "0.4", { unit_of_measurement: "mm" });
+bambu("sensor.x1_carbon_nozzle_type", "nozzle_type", "hardened_steel");
+bambu("sensor.x1_carbon_print_bed_type", "print_bed_type", "textured_plate");
+bambu("sensor.x1_carbon_total_usage", "total_usage_hours", "1284", { unit_of_measurement: "h" });
+// The plate's objects (identify id → name) and the ones skipped.
+bambu("sensor.x1_carbon_printable_objects", "printable_objects", "4", { objects: { 409: "Organizer tray", 1463: "Pen cup", 1871: "Card holder", 2205: "Phone stand" } });
+bambu("sensor.x1_carbon_skipped_objects", "skipped_objects", "1", { objects: [2205] });
 bambu("sensor.x1_carbon_print_weight", "print_weight", "86.4", { unit_of_measurement: "g" });
 bambu("sensor.x1_carbon_print_length", "print_length", "28.91", { unit_of_measurement: "m" });
 bambu("binary_sensor.x1_carbon_print_error", "print_error", "off");
@@ -76,12 +89,18 @@ ams("sensor.x1_carbon_ams_1_humidity", "humidity", "18", { unit_of_measurement: 
 ams("sensor.x1_carbon_ams_1_temperature", "ams_temp", "27", { unit_of_measurement: "°C" });
 for (const [n, name, type, color, remain, active, empty] of [
   [1, "Bambu PLA Basic", "PLA", "#2E9E5BFF", 64, true, false],
-  [2, "Bambu PLA Matte", "PLA", "#F4F1EAFF", 92, false, false],
+  [2, "Bambu PLA Silk Multi-Color", "PLA", "#F4F1EAFF", 92, false, false],
   [3, "Bambu PETG HF", "PETG", "#F28B30FF", 18, false, false],
   [4, "Empty", "", "#00000000", 0, false, true],
-]) ams(`sensor.x1_carbon_ams_1_tray_${n}`, "tray", name, { slot: n, name, type, color, remain, active, empty });
+]) {
+  // Slot 2: a multi-color filament, its colors listed.
+  const cols = n === 2 ? ["#F4F1EAFF", "#5B8DEFFF", "#E25A3CFF"] : [color];
+  ams(`sensor.x1_carbon_ams_1_tray_${n}`, "tray", name, {
+    slot: n, name, type, color, cols, remain, active, empty, nozzle_temp_min: empty ? 0 : 190, nozzle_temp_max: empty ? 0 : 240, k_value: empty ? 0 : 0.02,
+  });
+}
 
-// Bambu Lab A1 with an AMS Lite, in cloud mode (ha-bambulab), powered through a smart plug (Zigbee2MQTT)
+// Bambu Lab A1 with an AMS Lite, in cloud mode, powered through a smart plug (Zigbee2MQTT)
 const PREVIEW_STAND = svg(`<path d="M32 86l28 14 28-14-28-14z" fill="#e25a3c"/><path d="M32 86v-6l28 14v6z" fill="#b8432a"/><path d="M88 86v-6L60 94v6z" fill="#9c3722"/>
   <path d="M46 78l14-34 14 34-14 7z" fill="#f07250"/><path d="M60 44l14 34-14 7z" fill="#c94a30"/>`);
 device("a1", "Bambu A1", "A1", "bambu_lab");
@@ -137,6 +156,41 @@ const SERIES = {
 export const history = Object.fromEntries(
   Object.entries(SERIES).map(([id, f]) => [id, Array.from({ length: 97 }, (_, i) => ({ s: String(Math.round(f(i / 4) * 10) / 10), lu: (NOW - 864e5 + i * 9e5) / 1000 }))]),
 );
+
+// Bambu Lab H2D (two nozzles), idle with its door open, its AMS 2 Pro drying and an AMS HT
+device("h2d", "Bambu H2D", "H2D", "bambu_lab");
+const h2 = (id, key, state, attributes) => entity(id, "h2d", "bambu_lab", key, state, attributes);
+h2("sensor.bambu_h2d_print_status", "print_status", "idle");
+h2("sensor.bambu_h2d_left_nozzle_temperature", "left_nozzle_temp", "34", { unit_of_measurement: "°C" });
+h2("sensor.bambu_h2d_left_target_nozzle_temperature", "left_target_nozzle_temp", "0", { unit_of_measurement: "°C" });
+h2("sensor.bambu_h2d_right_nozzle_temperature", "right_nozzle_temp", "31", { unit_of_measurement: "°C" });
+h2("sensor.bambu_h2d_right_target_nozzle_temperature", "right_target_nozzle_temp", "0", { unit_of_measurement: "°C" });
+h2("sensor.bambu_h2d_active_nozzle", "active_nozzle", "right", { options: ["left", "right"] });
+h2("sensor.bambu_h2d_bed_temperature", "bed_temp", "27", { unit_of_measurement: "°C" });
+h2("sensor.bambu_h2d_target_bed_temperature", "target_bed_temp", "0", { unit_of_measurement: "°C" });
+h2("sensor.bambu_h2d_chamber_temperature", "chamber_temp", "24", { unit_of_measurement: "°C" });
+h2("binary_sensor.bambu_h2d_door", "door_open", "on", { device_class: "door" });
+h2("binary_sensor.bambu_h2d_online", "online", "on", { device_class: "connectivity" });
+h2("binary_sensor.bambu_h2d_hms_errors", "hms_errors", "off");
+h2("sensor.bambu_h2d_wi_fi_signal", "wifi_signal", "-48", { unit_of_measurement: "dBm" });
+h2("sensor.bambu_h2d_total_usage", "total_usage_hours", "312", { unit_of_measurement: "h" });
+h2("sensor.bambu_h2d_cooling_fan", "cooling_fan_speed", "0", { unit_of_measurement: "%" });
+h2("light.bambu_h2d_chamber_light", "chamber_light", "off");
+device("h2d_ams", "AMS 2 Pro", "AMS 2 Pro", "bambu_lab", "h2d");
+const pro = (id, key, state, attributes) => entity(id, "h2d_ams", "bambu_lab", key, state, attributes);
+pro("binary_sensor.bambu_h2d_ams_1_drying", "drying", "on", { device_class: "running" });
+pro("sensor.bambu_h2d_ams_1_remaining_drying_time", "remaining_drying_time", "190", { unit_of_measurement: "min", device_class: "duration" });
+pro("sensor.bambu_h2d_ams_1_drying_temperature", "drying_temperature", "55", { unit_of_measurement: "°C" });
+pro("sensor.bambu_h2d_ams_1_humidity", "humidity", "31", { unit_of_measurement: "%" });
+pro("sensor.bambu_h2d_ams_1_temperature", "ams_temp", "52", { unit_of_measurement: "°C" });
+for (const [n, name, type, color, remain] of [
+  [1, "Bambu PETG HF", "PETG", "#2F6FB5FF", 54],
+  [2, "Bambu PLA Basic", "PLA", "#F2C230FF", 81],
+  [3, "Bambu PLA Basic", "PLA", "#FFFFFFFF", 33],
+  [4, "Bambu ABS", "ABS", "#3A3A3AFF", 67],
+]) pro(`sensor.bambu_h2d_ams_1_tray_${n}`, "tray", name, { slot: n, name, type, color, remain, active: false, empty: false });
+device("h2d_ht", "AMS HT", "AMS HT", "bambu_lab", "h2d");
+entity("sensor.bambu_h2d_ams_ht_tray_1", "h2d_ht", "bambu_lab", "tray", "Bambu PA6-CF", { slot: 1, name: "Bambu PA6-CF", type: "PA6-CF", color: "#2B2B2BFF", remain: 90, active: false, empty: false });
 
 // OctoPrint (core): most entities have no translation key, and are known by their name
 device("octo", "Workshop printer", "OctoPrint", "octoprint");
