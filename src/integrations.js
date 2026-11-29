@@ -71,6 +71,8 @@ export const KEYS = {
     print_elapsed_time: "elapsed",
     nozzle_type: "nozzle_type",
     nozzle_diameter: "nozzle_diameter",
+    left_nozzle_diameter: "nozzle_diameter_left",
+    right_nozzle_diameter: "nozzle_diameter_right",
     print_bed_type: "bed_type",
     active_nozzle: "active_nozzle",
     total_usage_hours: "usage_hours",

@@ -166,6 +166,9 @@ h2("sensor.bambu_h2d_left_target_nozzle_temperature", "left_target_nozzle_temp",
 h2("sensor.bambu_h2d_right_nozzle_temperature", "right_nozzle_temp", "31", { unit_of_measurement: "°C" });
 h2("sensor.bambu_h2d_right_target_nozzle_temperature", "right_target_nozzle_temp", "0", { unit_of_measurement: "°C" });
 h2("sensor.bambu_h2d_active_nozzle", "active_nozzle", "right", { options: ["left", "right"] });
+h2("sensor.bambu_h2d_left_nozzle_diameter", "left_nozzle_diameter", "0.4", { unit_of_measurement: "mm" });
+h2("sensor.bambu_h2d_right_nozzle_diameter", "right_nozzle_diameter", "0.6", { unit_of_measurement: "mm" });
+h2("sensor.bambu_h2d_nozzle_type", "nozzle_type", "hardened_steel");
 h2("sensor.bambu_h2d_bed_temperature", "bed_temp", "27", { unit_of_measurement: "°C" });
 h2("sensor.bambu_h2d_target_bed_temperature", "target_bed_temp", "0", { unit_of_measurement: "°C" });
 h2("sensor.bambu_h2d_chamber_temperature", "chamber_temp", "24", { unit_of_measurement: "°C" });

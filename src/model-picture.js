@@ -218,7 +218,8 @@ export const amsRowSvg = (lite, slots, ext, extra = {}) => {
       <text x="${x + sw / 2}" y="${lite ? 275 : 280}" text-anchor="middle" font-size="10" font-weight="700" fill="${t.color ? (t.dark ? "#fff" : "#222") : "#9aa3ad"}">${esc(t.label)}</text>`;
   });
   // More units than the one drawn: their count under it.
-  if (extra.more) out += `<text x="${x0 + total + 8}" y="${lite ? 296 : 306}" text-anchor="end" font-size="9" font-weight="700" fill="#e6e9ee">+${extra.more}</text>`;
+  // In the unit's dark frame (an AMS Lite's base bar), readable on the bench by day and by night.
+  if (extra.more) out += `<text x="${x0 + total + 8}" y="${lite ? 308 : 307}" text-anchor="end" font-size="${lite ? 8 : 9}" font-weight="700" fill="#e6e9ee">+${extra.more}</text>`;
   if (ext) {
     const ex = x0 + total + 34;
     out += `<rect x="${ex}" y="258" width="36" height="36" rx="18" style="fill:${ext.color ? esc(ext.color) : "none"}" stroke="${ext.color ? "rgba(0,0,0,.25)" : "#9aa3ad"}"${ext.color ? "" : ' stroke-dasharray="4 3"'}/><circle cx="${ex + 18}" cy="276" r="6" fill="#d0d4d9"/>${
