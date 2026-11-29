@@ -1867,7 +1867,7 @@ export class PrinterCard extends PrinterBase {
     const at = valid(start) ? Date.parse(start.state) : Number.NaN;
     if (Number.isFinite(at) && (JOB_PHASES.has(phase) || phase === "finished")) tiles.push(this._tile(dev.e.start_time, ICONS.start, this._t("started"), esc(fmtClock(at, locale))));
     const elapsed = hoursOf(this._s(dev.e.elapsed));
-    if (elapsed !== null && (JOB_PHASES.has(phase) || phase === "finished")) tiles.push(this._tile(dev.e.elapsed, ICONS.timer, this._t("elapsed"), esc(fmtHours(elapsed, locale))));
+    if (elapsed !== null && (JOB_PHASES.has(phase) || phase === "finished")) tiles.push(this._tile(dev.e.elapsed, ICONS.timer_outline, this._t("elapsed"), esc(fmtHours(elapsed, locale))));
     const weight = num(this._s(dev.e.weight));
     if (weight !== null) tiles.push(this._tile(dev.e.weight, ICONS.weight, this._t("weight"), esc(fmtUnit(weight, "gram", locale, 1))));
     const len = this._s(dev.e.length);

@@ -799,8 +799,16 @@ test("the drawing follows the printer: door and top cover open, the part fan tur
   // The part cooling fan at 80 %: its blades turn on the toolhead.
   assert.match(html(newCard()), /class="mblades on" style="--mspin:0.75s"/);
   assert.match(h2, /class="mblades"/);
-  const lid = html(newCard({ device: "Bambu H2D" }, makeHass({ "binary_sensor.bambu_h2d_door": { entity_id: "binary_sensor.bambu_h2d_door", state: "off", attributes: {} } })));
-  assert.doesNotMatch(lid, /class="mdoor"/);
+  // The top cover open: lifted on the drawing (and in the banner, whose crop makes room for it), a warning chip.
+  const cover = makeHass();
+  const ents = { ...entities, "binary_sensor.bambu_h2d_top_cover": { entity_id: "binary_sensor.bambu_h2d_top_cover", device_id: "h2d", platform: "bambu_lab", translation_key: "top_cover_open" } };
+  cover.states["binary_sensor.bambu_h2d_top_cover"] = { entity_id: "binary_sensor.bambu_h2d_top_cover", state: "on", attributes: { device_class: "door" } };
+  const open = html(newCard({ device: "Bambu H2D" }, { ...cover, entities: ents }));
+  assert.equal((open.match(/class="mlid"/g) || []).length, 2, "on the stage and in the banner");
+  assert.match(open, /viewBox="68 2 300 234"/, "the banner's crop taller for the lid, wider for the door");
+  assert.match(open, /data-entity="binary_sensor.bambu_h2d_top_cover"[\s\S]*?Top cover open/);
+  cover.states["binary_sensor.bambu_h2d_top_cover"].state = "off";
+  assert.doesNotMatch(html(newCard({ device: "Bambu H2D" }, { ...cover, entities: ents })), /class="mlid"/);
 });
 
 test("fans: their speed in the tiles, the icon turning with it; a press opens the fan's controls", () => {

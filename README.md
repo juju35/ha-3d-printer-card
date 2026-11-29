@@ -154,6 +154,7 @@ media_view: print
 camera_view: live
 collapsed:
   - job
+  - objects
 camera_entity: camera.x1_carbon_camera
 light_entity: light.x1_carbon_chamber_light
 power_entity: switch.x1_carbon_plug
