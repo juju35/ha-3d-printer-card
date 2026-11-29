@@ -579,7 +579,10 @@ test("the model stage: the printer drawn with its live data placed on it, the pr
   const hass = makeHass();
   const card = newCard({ device: "Bambu A1" }, hass);
   const h = html(card);
-  assert.match(h, /class="media model print clickable"[^>]*style="--mh:320"/);
+  assert.match(h, /<div class="mbox" style="--mh:320"><div class="media model print clickable"/);
+  // The buttons on the drawing are in a layer beside the picture's own button, never inside it.
+  const media = h.slice(h.indexOf('class="media model'), h.indexOf('<div class="mlayer">'));
+  assert.doesNotMatch(media, /<button/);
   assert.match(h, /<svg class="mscene" viewBox="0 0 400 320"/);
   // Nozzle on the toolhead, bed on the bed, the status on the printer's screen, Wi-Fi in the corner coloured by signal.
   assert.match(h, /class="mpill "[^>]*data-entity="sensor.bambu_a1_nozzle_temperature"[^>]*aria-label="Nozzle 220°C \/ 220°C"/);
@@ -606,7 +609,7 @@ test("the model stage: the printer drawn with its live data placed on it, the pr
   assert.match(x1, /rgba\(120,150,175,.28\)/, "the AMS box's window");
   // No AMS: a shorter stage. Idle: nothing on the bed.
   const bare = html(newCard({ device: "Bambu A1", show_ams: false }, makeHass({ "sensor.bambu_a1_print_status": { state: "idle" } })));
-  assert.match(bare, /style="--mh:240"/);
+  assert.match(bare, /class="mbox" style="--mh:240"/);
   assert.doesNotMatch(bare, /class="mpart/);
   assert.match(bare, /class="mscreen"[^>]*>Idle<\/text>/);
   // printer_picture: drawn, or another brand: the plain stage.
@@ -653,6 +656,10 @@ test("the speed profile: buttons that set it, read-only when the printer takes n
   assert.doesNotMatch(h, /<span>Speed<\/span>/, "no speed tile again in the job section");
   click(card, { action: "speed", entity: "select.bambu_a1_printing_speed", option: "sport" });
   assert.deepEqual(hass.calls, [["select", "select_option", { entity_id: "select.bambu_a1_printing_speed", option: "sport" }]]);
+  // Not printing: no speed buttons (Bambu Lab's select is only there while the printer runs); the profile as a tile.
+  const idle = html(newCard({ device: "Bambu A1", collapsed: [] }, makeHass({ "sensor.bambu_a1_print_status": { state: "idle" } })));
+  assert.doesNotMatch(idle, /class="speed/);
+  assert.match(idle, /<span>Speed<\/span>/);
   // Hybrid / developer mode: read-only, and a notice in place of Pause and Stop.
   const ro = html(newCard({ device: "Bambu A1" }, makeHass(hybrid)));
   assert.match(ro, /class="speed ro"/);
@@ -671,6 +678,13 @@ test("the smart plug's power and current, found on its device or set in entities
   const h = html(newCard({ device: "Bambu A1", power_entity: "switch.a1_plug" }));
   assert.match(h, /data-entity="sensor.a1_plug_power"[\s\S]*?<span>Power<\/span><\/div><div class="v">142 W<\/div>/);
   assert.match(h, /data-entity="sensor.a1_plug_current"[\s\S]*?<div class="v">0.64 A<\/div>/);
+  // A sensor whose state comes after the first render is still found.
+  const late = makeHass();
+  const current = late.states["sensor.a1_plug_current"];
+  delete late.states["sensor.a1_plug_current"];
+  assert.equal(pc.findPrinter(late, { device: "Bambu A1", power_entity: "switch.a1_plug" }).dev.e.current, undefined);
+  late.states["sensor.a1_plug_current"] = current;
+  assert.equal(pc.findPrinter(late, { device: "Bambu A1", power_entity: "switch.a1_plug" }).dev.e.current, "sensor.a1_plug_current");
   const set = pc.findPrinter(makeHass(), { device: "Bambu A1", entities: { power_w: "sensor.other_power" }, power_entity: "switch.a1_plug" }).dev;
   assert.equal(set.e.power_w, "sensor.other_power");
   assert.equal(set.e.current, "sensor.a1_plug_current");
@@ -712,4 +726,57 @@ test("the 24 h history: folded by default, fetched once unfolded, drawn from Hom
   assert.equal(calls.length, 1, "kept for 5 minutes");
   const noWs = newCard({ device: "Bambu A1", show_history: true, collapsed: [] });
   assert.match(html(noWs), /No history/);
+  // A failed fetch: "No history", not "Loading…" for good.
+  const bad = makeHass();
+  bad.callWS = () => Promise.reject(new Error("boom"));
+  const failing = newCard({ device: "Bambu A1", show_history: true, collapsed: [] }, bad);
+  await new Promise((r) => setTimeout(r, 0));
+  assert.match(html(failing), /No history/);
+  assert.doesNotMatch(html(failing), /Loading…/);
+});
+
+test("the editor offers to fold the history only when it is shown", () => {
+  const options = (config) => {
+    const ed = new pc.PrinterCardEditor();
+    ed.setConfig({ type: "custom:printer-3d-card", ...config });
+    ed.hass = makeHass();
+    return plain(ed._form.schema.find((f) => f.name === "collapsed").selector.select.options.map((o) => o.value));
+  };
+  assert.deepEqual(options({}), ["ams", "job"]);
+  assert.deepEqual(options({ show_history: true }), ["ams", "job", "history"]);
+});
+
+test("the camera's snapshot refreshed every 10 s reaches the printer's window too", () => {
+  const sb = load();
+  const card = new sb.PrinterCard();
+  card.setConfig({ device: "Bambu A1", media_view: "camera", camera_view: "auto" });
+  // A proxied picture (data: pictures are not refreshed).
+  card.hass = makeHass({ "camera.bambu_a1_camera": { attributes: { entity_picture: "/api/camera_proxy/camera.bambu_a1_camera?token=a" } } });
+  const shown = { src: "" };
+  const selectors = [];
+  card.shadowRoot.querySelector = (sel) => (selectors.push(sel), shown);
+  const realImage = sb.window.Image;
+  sb.window.Image = class {
+    set src(v) {
+      this._src = v;
+      this.onload();
+    }
+  };
+  for (const fn of sb.window.intervals.values()) fn();
+  sb.window.Image = realImage;
+  assert.ok(selectors.some((sel) => sel.includes(".mwin .pic")));
+  assert.match(shown.src, /_t=/);
+});
+
+test("AMS slot labels read on light, dark and see-through filaments", () => {
+  const card = newCard({ device: "Bambu A1" });
+  const dev = pc.findPrinter(makeHass(), { device: "Bambu A1" }).dev;
+  const hass = makeHass({
+    "sensor.bambu_a1_ams_lite_tray_1": { attributes: { color: "#FFFFFF33", active: true, empty: false } },
+    "sensor.bambu_a1_ams_lite_tray_2": { attributes: { color: "#1F1F1FFF", empty: false } },
+    "sensor.bambu_a1_ams_lite_tray_3": { attributes: { color: "#F4F1EAFF", empty: false } },
+  });
+  card._hass = hass;
+  const slots = plain(card._amsSlots(dev, "a1").svg.slots);
+  assert.deepEqual(slots.slice(0, 3).map((t) => t.dark), [false, true, false]);
 });

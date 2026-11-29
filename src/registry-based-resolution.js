@@ -75,21 +75,25 @@ export const resolve = (hass) => {
 
 export const listPrinters = (hass) => (resolve(hass)?.printers || []).map((p) => ({ value: p.id, label: p.name }));
 
-// The power and current sensors of a device (the printer's smart plug), found once per entity registry.
+// The power and current sensors of a device (the printer's smart plug): its sensors listed once per entity registry,
+// their device class read from the states each time (a state that comes after the first render still counts).
 export const _plugCache = new WeakMap();
 export const plugSensors = (hass, deviceId) => {
   let byDevice = _plugCache.get(hass.entities);
   if (!byDevice) _plugCache.set(hass.entities, (byDevice = new Map()));
-  if (byDevice.has(deviceId)) return byDevice.get(deviceId);
-  const found = {};
-  for (const e of Object.values(hass.entities)) {
-    if (e.device_id !== deviceId || !e.entity_id.startsWith("sensor.")) continue;
-    const dc = hass.states[e.entity_id]?.attributes?.device_class;
-    if (dc === "power") found.power ??= e.entity_id;
-    if (dc === "current") found.current ??= e.entity_id;
+  let ids = byDevice.get(deviceId);
+  if (!ids) {
+    ids = Object.values(hass.entities)
+      .filter((e) => e.device_id === deviceId && e.entity_id.startsWith("sensor."))
+      .map((e) => e.entity_id);
+    byDevice.set(deviceId, ids);
   }
-  // Not kept while the states are not there yet (the first render may come before them).
-  if (found.power || found.current) byDevice.set(deviceId, found);
+  const found = {};
+  for (const id of ids) {
+    const dc = hass.states[id]?.attributes?.device_class;
+    if (dc === "power") found.power ??= id;
+    if (dc === "current") found.current ??= id;
+  }
   return found;
 };
 

@@ -3,7 +3,7 @@
 ## 1.4.0 - 2026-11-29
 
 ### Features
-- Bambu Lab printers drawn as themselves (#33): A1 and A1 mini (open bed-slingers by an AMS Lite), P1P (open frame), P1S, X1 Carbon / X1E and H2D (enclosed, on an AMS), recognized from the device's model, in the header and on the stage, with the light on or off as the printer's. New option `printer_picture` (`model`, the default, or `drawn` for the generic printer), in the visual editor too
+- Bambu Lab printers drawn as themselves (#33): A1 and A1 mini (open bed-slingers by an AMS Lite), P1P (open frame), P1S, X1 Carbon / X1E and H2D (enclosed, on an AMS), recognized from the device's model, in the header and on the stage, with the light on or off as the printer's. New option `printer_picture` (`model`, the default, or `drawn` for the generic printer), in the visual editor too. **Changes the look of existing Bambu Lab cards**: the nozzle and bed temperatures move from their tiles onto the drawing and the light button onto the drawn light; `printer_picture: drawn` brings back the previous stage
 - The live data placed on the drawing: nozzle temperature on the toolhead and bed temperature on the bed (with their target while heating), the status on the printer's screen, a light button on the light, the Wi-Fi signal coloured by its strength, the print's preview on the bed filled up to the layer printed, the AMS under the printer with the slot in use outlined and its humidity
 - The camera through the printer's window (its glass door, or the frame of an open printer), filling it, with the temperatures in its corners
 - Speed profile as buttons (Silent / Standard / Sport / Ludicrous) through the integration's speed select; read-only with a note when the printer takes no change. New option `show_speed`

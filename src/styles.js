@@ -299,7 +299,12 @@ export const FULL_STYLE = `
   .slot .fleft.crit { color: color-mix(in srgb, var(--pc-crit) 55%, var(--primary-text-color)); }
   .slot.empty .ftype { color: var(--secondary-text-color); }
   /* The model stage: the printer drawn as it stands, the live data placed on it (buttons over the drawing). */
-  .media.model { aspect-ratio: 400 / var(--mh); max-height: none; background: none; place-items: stretch; }
+  /* The model stage keeps its shape, at most 440 px high (a card across a wide dashboard), centred. The buttons on the
+     drawing live in a layer over it (.mlayer), beside the picture's own button, never inside it. */
+  .mbox { position: relative; aspect-ratio: 400 / var(--mh); width: min(100%, 440px * 400 / var(--mh)); margin-inline: auto; container-type: size; }
+  .media.model { position: absolute; inset: 0; aspect-ratio: auto; max-height: none; height: 100%; background: none; place-items: stretch; }
+  .mlayer { position: absolute; inset: 0; pointer-events: none; }
+  .mlayer > * { pointer-events: auto; }
   .media.model .mscene { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
   .mwin { position: absolute; overflow: hidden; border-radius: 4px; background: #0e1013; box-shadow: inset 0 0 0 1px rgba(255,255,255,.18); }
   .mwin .pic { object-fit: cover; }
@@ -311,8 +316,8 @@ export const FULL_STYLE = `
   .mpill.corner { left: 8px; top: 8px; transform: none; }
   .mpill small { font-size: 10.5px; font-weight: 400; color: #6b6b6b; }
   .mpill .icon { width: 14px; height: 14px; color: var(--c, #e65100); }
-  .mpill.glass, .media.model.night .mpill { color: #fff; background: rgba(20,22,26,.74); box-shadow: 0 1px 3px rgba(0,0,0,.35); }
-  :is(.mpill.glass, .media.model.night .mpill) small { color: #c4c4c4; }
+  .mpill.glass, .mbox.night .mpill { color: #fff; background: rgba(20,22,26,.74); box-shadow: 0 1px 3px rgba(0,0,0,.35); }
+  :is(.mpill.glass, .mbox.night .mpill) small { color: #c4c4c4; }
   .mpill:focus-visible, .mlight:focus-visible { outline: 2px solid var(--primary-color, var(--pc-accent)); outline-offset: 2px; }
   .mpill.w5 { --c: #00a843; } .mpill.w4 { --c: #7cb342; } .mpill.w3 { --c: #f0a000; } .mpill.w2 { --c: #ef6c00; } .mpill.w1 { --c: #e53935; }
   .mpill.hum { --c: #039be5; }
@@ -851,7 +856,7 @@ export class PrinterBase extends HTMLElement {
       img.onload = () => {
         if (this._snap !== snap) return;
         snap.src = src;
-        const shown = this.shadowRoot.querySelector?.(".media.camera .pic");
+        const shown = this.shadowRoot.querySelector?.(".media.camera .pic, .mwin .pic");
         if (shown) shown.src = src;
       };
       img.src = src;
@@ -1431,9 +1436,9 @@ export class PrinterCard extends PrinterBase {
     if (views.camera) btns.push(btn(`data-action="media_view" data-view="${camera ? "print" : "camera"}"`, camera ? ICONS.cube : ICONS.video, this._t(camera ? "view_print" : "view_camera")));
     if (camera) btns.push(btn(`data-entity="${esc(views.camera)}"`, ICONS.expand, this._t("open_camera")));
     const id = dev.e.progress || dev.e.status || "";
-    return `<div class="frame"><div class="media model ${camera ? "camera-in" : "print"}${night ? " night" : ""} clickable" role="button" tabindex="0" data-entity="${esc(id)}" aria-label="${esc(
+    return `<div class="frame"><div class="mbox${night ? " night" : ""}" style="--mh:${st.h}"><div class="media model ${camera ? "camera-in" : "print"} clickable" role="button" tabindex="0" data-entity="${esc(id)}" aria-label="${esc(
       this._t(`s_${phase}`),
-    )}" style="--mh:${st.h}">${st.svg}${win}${out.join("")}${badge}</div>${btns.length ? `<div class="mbtns">${btns.join("")}</div>` : ""}</div>`;
+    )}">${st.svg}${win}${badge}</div><div class="mlayer">${out.join("")}${btns.length ? `<div class="mbtns">${btns.join("")}</div>` : ""}</div></div></div>`;
   }
 
   // The AMS drawn under the printer: the unit in use (else the first), its four slots in their colors (letter of the
@@ -1448,11 +1453,13 @@ export class PrinterCard extends PrinterBase {
     const index = Math.max(0, dev.ams.findIndex((u) => u.trays.some(active)));
     const unit = dev.ams[index];
     const letter = String.fromCharCode(65 + index);
+    // White label on a dark filament, dark on a light one; a mostly see-through filament shows the AMS's light window.
     const dark = (c) => {
-      const m = /^#([0-9a-f]{6})$/i.exec(c || "");
-      if (!m) return true;
-      const n = parseInt(m[1], 16);
-      return 0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255) < 150;
+      const hex = /^#([0-9a-f]{6})$/i.exec(c || "");
+      const rgba = /^rgba\((\d+), (\d+), (\d+), ([\d.]+)\)$/.exec(c || "");
+      if (!hex && !rgba) return true;
+      const [r, g, b, a] = hex ? [0, 2, 4].map((i) => parseInt(hex[1].slice(i, i + 2), 16)).concat(1) : rgba.slice(1).map(Number);
+      return a >= 0.5 && 0.299 * r + 0.587 * g + 0.114 * b < 150;
     };
     const slots = unit.trays.slice(0, 4).map((id, i) => {
       const a = this._s(id)?.attributes || {};
@@ -1469,7 +1476,8 @@ export class PrinterCard extends PrinterBase {
   // change (no select, as in cloud mode; select unavailable; hybrid mode): the profile then shows, the buttons off.
   _speedControl(dev) {
     this._speedShown = false;
-    if (this._config.show_speed === false) return "";
+    // The speed is set during a print only (Bambu Lab's speed select is available while the printer runs).
+    if (this._config.show_speed === false || !JOB_PHASES.has(this._phase)) return "";
     const sel = this._s(dev.e.speed_select);
     const sensor = this._s(dev.e.speed);
     const PROFILES = ["silent", "standard", "sport", "ludicrous"];
@@ -1559,7 +1567,7 @@ export class PrinterCard extends PrinterBase {
       const data = this._hist?.key === ids.join(",") ? this._hist.data : null;
       body = data
         ? `<div class="hists">${groups.map(([label, lines]) => this._histChart(label, lines, data)).join("")}</div>`
-        : `<div class="note">${esc(this._t(this._hass.callWS ? "hist_loading" : "hist_empty"))}</div>`;
+        : `<div class="note">${esc(this._t(this._hass.callWS && !this._hist?.failed ? "hist_loading" : "hist_empty"))}</div>`;
     }
     return this._section("history", ICONS.chart, this._t("history"), body);
   }
@@ -1568,7 +1576,7 @@ export class PrinterCard extends PrinterBase {
     const key = ids.join(",");
     const now = Date.now();
     if (!this._hass.callWS || (this._hist?.key === key && (this._hist.loading || now - this._hist.at < 300000))) return;
-    this._hist = { key, at: now, loading: true, data: this._hist?.key === key ? this._hist.data : null };
+    this._hist = { key, at: now, loading: true, failed: false, data: this._hist?.key === key ? this._hist.data : null };
     Promise.resolve(
       this._hass.callWS({
         type: "history/history_during_period",
@@ -1587,7 +1595,11 @@ export class PrinterCard extends PrinterBase {
         this._update();
       })
       .catch(() => {
-        if (this._hist?.key === key) this._hist.loading = false;
+        // Failed: "No history" (not "Loading…" for good), asked again 5 minutes later.
+        if (this._hist?.key !== key) return;
+        this._hist = { ...this._hist, loading: false, failed: true };
+        this._html = "";
+        this._update();
       });
   }
 
