@@ -36,10 +36,16 @@ test("icon-only buttons, the ring, the progress and the stage's picture have a n
   const mini = newCard({}, pc.PrinterMiniCard).shadowRoot.innerHTML;
   for (const tag of mini.match(/<button class="btn[^"]*round[^>]*>/g)) assert.match(tag, /aria-label="[^"]+"/);
   assert.match(mini, /<div class="ring [^"]*"[^>]*aria-label="Progress 47 %"/);
-  const full = newCard().shadowRoot.innerHTML;
+  const full = newCard({ printer_picture: "drawn" }).shadowRoot.innerHTML;
   assert.match(full, /<div class="big clickable"[^>]*aria-label="Progress 47 %"/);
   assert.match(full, /class="media print clickable"[^>]*aria-label="Thumbnail of the print"/);
   for (const tag of full.match(/<button class="mbtn"[^>]*>/g)) assert.match(tag, /aria-label="[^"]+"/);
+  // The model stage: every button on the drawing (temperatures, Wi-Fi, humidity, light) has a name.
+  const model = newCard().shadowRoot.innerHTML;
+  const onPicture = model.match(/<button class="(mpill|mlight)[^>]*>/g);
+  assert.ok(onPicture.length >= 5);
+  for (const tag of onPicture) assert.match(tag, /aria-label="[^"]+"/);
+  assert.match(model, /class="media model print[^"]*clickable" role="button" tabindex="0"[^>]*aria-label="Printing"/);
 });
 
 test("the section titles are buttons that tell whether they are unfolded", () => {

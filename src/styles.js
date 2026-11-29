@@ -3,10 +3,11 @@
 // ---------------------------------------------------------------------------
 import { ICONS } from "./core.js";
 import { BRANDS, DEFAULT_COLLAPSED, JOB_PHASES, PHASE_CLASS, RING_ANIM, SECTIONS } from "./integrations.js";
-import { ago, clamp, esc, filamentColor, fmtClock, fmtHours, fmtTemp, fmtUnit, hoursOf, intlLocale, num, pretty, svgIcon, t, valid } from "./helpers.js";
+import { ago, clamp, esc, filamentColor, fmtClock, fmtHours, fmtNum, fmtTemp, fmtUnit, hoursOf, intlLocale, num, pretty, svgIcon, t, valid } from "./helpers.js";
 import { findPrinter, phaseOf, resolve } from "./registry-based-resolution.js";
 import { BADGES, printerSvg, ringSvg, spoolSvg } from "./printer-picture.js";
 import { bannerPrinterSvg, isNight, workshopSvg } from "./header-illustration.js";
+import { bambuModel, bannerModelSvg, modelPart, modelStageSvg, OPEN_MODELS } from "./model-picture.js";
 import { rcMorph } from "./in-place-redraw.js";
 
 export const BASE_STYLE = `
@@ -141,6 +142,21 @@ export const BASE_STYLE = `
   .ph-finished .sparkles path:nth-child(3) { animation-delay: 1s; }
   :is(.ph-error, .ph-failed) .pbadge { animation: pc-pop .35s cubic-bezier(.3,1.6,.6,1) both, pc-blink 1s ease-in-out .4s infinite; }
   :is(.ph-offline, .ph-idle, .ph-unknown, .ph-cancelled) .printer { opacity: .85; }
+  /* The model drawings (Bambu Lab): the toolhead travels while printing, its tip glows while heating, the spool in use
+     winds on the AMS. */
+  .mtip { opacity: 0; }
+  .mhead, .mwind { transform-box: view-box; }
+  .anim-printing .mhead { animation: pc-mtravel 3s ease-in-out infinite; }
+  .anim-printing .mtip { animation: pc-blink .5s ease-in-out infinite; }
+  .anim-printing .mwind { animation: pc-mwind 1.2s linear infinite; }
+  .anim-printing .mlevel, .anim-printing .mlevel-top { animation: pc-fade 2s ease-in-out infinite; }
+  .anim-preparing .mtip { animation: pc-glow 1.5s ease-in-out infinite alternate; }
+  .anim-paused .mhead, .ph-attention .mhead { transform: translateX(-34px); }
+  .mpart.todo { opacity: .3; filter: grayscale(1); }
+  .mlevel { fill: var(--c, var(--pc-accent)); }
+  .mlevel-top { fill: #fff; opacity: .45; }
+  @keyframes pc-mtravel { 0%, 100% { transform: translateX(-16px); } 50% { transform: translateX(16px); } }
+  @keyframes pc-mwind { to { transform: translateX(8px); } }
   @keyframes pc-traverse { 0%, 100% { transform: translateX(-12px); } 50% { transform: translateX(12px); } }
   @keyframes pc-spin { to { transform: rotate(360deg); } }
   @keyframes pc-blink { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
@@ -282,6 +298,75 @@ export const FULL_STYLE = `
   .slot .fleft.warn { color: color-mix(in srgb, var(--pc-warn) 55%, var(--primary-text-color)); }
   .slot .fleft.crit { color: color-mix(in srgb, var(--pc-crit) 55%, var(--primary-text-color)); }
   .slot.empty .ftype { color: var(--secondary-text-color); }
+  /* The model stage: the printer drawn as it stands, the live data placed on it (buttons over the drawing). */
+  .media.model { aspect-ratio: 400 / var(--mh); max-height: none; background: none; place-items: stretch; }
+  .media.model .mscene { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .mwin { position: absolute; overflow: hidden; border-radius: 4px; background: #0e1013; box-shadow: inset 0 0 0 1px rgba(255,255,255,.18); }
+  .mwin .pic { object-fit: cover; }
+  .mwin .tag { left: 6px; top: 6px; }
+  .mpill { all: unset; box-sizing: border-box; position: absolute; z-index: 1; display: inline-flex; align-items: center; gap: 4px; height: 22px;
+           padding: 0 8px 0 6px; border-radius: 11px; font-size: 12px; font-weight: 600; line-height: 1; white-space: nowrap; cursor: pointer;
+           color: #212121; background: rgba(255,255,255,.94); box-shadow: 0 1px 3px rgba(0,0,0,.22); transform: translate(0, -50%); }
+  .mpill.r { transform: translate(-100%, -50%); }
+  .mpill.corner { left: 8px; top: 8px; transform: none; }
+  .mpill small { font-size: 10.5px; font-weight: 400; color: #6b6b6b; }
+  .mpill .icon { width: 14px; height: 14px; color: var(--c, #e65100); }
+  .mpill.glass, .media.model.night .mpill { color: #fff; background: rgba(20,22,26,.74); box-shadow: 0 1px 3px rgba(0,0,0,.35); }
+  :is(.mpill.glass, .media.model.night .mpill) small { color: #c4c4c4; }
+  .mpill:focus-visible, .mlight:focus-visible { outline: 2px solid var(--primary-color, var(--pc-accent)); outline-offset: 2px; }
+  .mpill.w5 { --c: #00a843; } .mpill.w4 { --c: #7cb342; } .mpill.w3 { --c: #f0a000; } .mpill.w2 { --c: #ef6c00; } .mpill.w1 { --c: #e53935; }
+  .mpill.hum { --c: #039be5; }
+  .mlight { all: unset; box-sizing: border-box; position: absolute; z-index: 1; width: 28px; height: 28px; border-radius: 50%; display: grid;
+            place-items: center; cursor: pointer; transform: translate(-50%, -50%); background: rgba(255,255,255,.92); box-shadow: 0 1px 3px rgba(0,0,0,.25); }
+  .mlight .icon { width: 17px; height: 17px; color: #7a7a7a; }
+  .mlight.on { background: #fff7d6; box-shadow: 0 0 0 1.5px #f2c037, 0 0 10px rgba(255,214,90,.65); }
+  .mlight.on .icon { color: #d39a00; }
+  .mlight[disabled] { opacity: .5; cursor: default; }
+  @container (max-width: 320px) {
+    .mpill { height: 18px; padding: 0 6px 0 4px; font-size: 10.5px; gap: 3px; }
+    .mpill small, .mpill.hum { display: none; }
+    .mpill .icon { width: 12px; height: 12px; }
+    .mlight { width: 24px; height: 24px; }
+  }
+  /* The speed profile: one button per profile, the current one lit; read-only when the printer takes no change. */
+  .speed { display: flex; gap: 3px; padding: 3px; border-radius: 18px; background: var(--secondary-background-color, rgba(127,127,127,.08)); }
+  .sopt { all: unset; box-sizing: border-box; flex: 1 1 0; min-width: 0; text-align: center; padding: 6px 4px; border-radius: 15px; font-size: 12px; font-weight: 500;
+          color: var(--secondary-text-color); cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sopt.on { color: var(--pc-accent-text); background: color-mix(in srgb, var(--pc-accent) 16%, transparent); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--pc-accent) 50%, transparent); }
+  .sopt:hover:not([disabled]):not(.on) { color: var(--primary-text-color); }
+  .sopt[disabled] { cursor: default; }
+  .speed.ro .sopt:not(.on) { opacity: .6; }
+  .sopt:focus-visible { outline: 2px solid var(--primary-color, var(--pc-accent)); outline-offset: 1px; }
+  .note { display: flex; align-items: flex-start; gap: 6px; font-size: 12px; line-height: 1.35; color: var(--secondary-text-color); }
+  .note .icon { width: 15px; height: 15px; margin-top: 1px; }
+  .note.notice { padding: 8px 10px; border-radius: 10px; color: color-mix(in srgb, var(--pc-active) 55%, var(--primary-text-color));
+               background: color-mix(in srgb, var(--pc-active) 12%, transparent); }
+  .speed-block { display: flex; flex-direction: column; gap: 4px; }
+  /* The health line: online, HMS errors, firmware update (and Wi-Fi when the picture does not show it). */
+  .health { display: flex; flex-wrap: wrap; gap: 6px; }
+  .health .chip { max-width: none; padding: 2px 9px; }
+  /* AMS gauges: temperature and humidity half rings, the humidity level as five steps. */
+  .gauges { display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); gap: 6px; }
+  .gauge { display: flex; flex-direction: column; align-items: center; gap: 0; padding: 6px 4px 5px; border-radius: 10px; min-width: 0;
+           background: var(--secondary-background-color, rgba(127,127,127,.08)); font-size: 11px; color: var(--secondary-text-color); }
+  .gauge svg { width: 64px; height: 36px; display: block; }
+  .gauge .track { fill: none; stroke: var(--divider-color, rgba(127,127,127,.25)); stroke-width: 7; stroke-linecap: round; }
+  .gauge .val { fill: none; stroke: var(--c); stroke-width: 7; stroke-linecap: round; }
+  .gauge b { font-size: 14px; font-weight: 500; color: var(--primary-text-color); margin-top: -6px; }
+  .gauge .steps { display: flex; gap: 3px; height: 30px; align-items: center; }
+  .gauge .steps i { width: 9px; height: 9px; border-radius: 3px; background: var(--divider-color, rgba(127,127,127,.25)); }
+  .gauge .steps i.f { background: var(--c); }
+  .gauge b.lvl { margin-top: 0; }
+  .gauge.temp { --c: #fb8c00; } .gauge.hum { --c: #039be5; } .gauge.lvl { --c: var(--pc-ok); }
+  /* The 24 h history: one small chart per group, its current values in the legend. */
+  .hists { display: flex; flex-direction: column; gap: 6px; }
+  .hist { padding: 6px 10px 4px; border-radius: 10px; background: var(--secondary-background-color, rgba(127,127,127,.08)); }
+  .hist .hh { display: flex; justify-content: space-between; gap: 8px; font-size: 11px; color: var(--secondary-text-color); }
+  .hist .lg { display: flex; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
+  .hist .lg i { display: inline-block; width: 10px; height: 3px; border-radius: 2px; margin-right: 4px; vertical-align: 3px; background: var(--c); }
+  .hist svg { width: 100%; height: 44px; display: block; }
+  .hist polyline { fill: none; stroke: var(--c); stroke-width: 1.8; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+  .hist .c1 { --c: #7e57c2; } .hist .c2 { --c: #e65100; } .hist .c3 { --c: #f9a825; } .hist .c4 { --c: #fb8c00; } .hist .c5 { --c: #039be5; }
   @container (max-width: 340px) {
     .big { font-size: 26px; }
     .media { aspect-ratio: 4 / 3; }
@@ -681,6 +766,7 @@ export class PrinterBase extends HTMLElement {
     }
     this._dirty = false;
     this._live = null;
+    this._liveFit = null;
     this._snapId = null;
     let html = this._render();
     if (this._confirm) {
@@ -713,7 +799,7 @@ export class PrinterBase extends HTMLElement {
   _syncStream() {
     const id = this.isConnected === false ? null : this._live;
     let el = this._stream;
-    if (el && (!id || el.dataset.entity !== id)) {
+    if (el && (!id || el.dataset.entity !== id || el.fitMode !== (this._liveFit || "contain"))) {
       el.remove();
       el = this._stream = null;
     }
@@ -726,8 +812,9 @@ export class PrinterBase extends HTMLElement {
       el.muted = true;
       el.controls = false;
       el.allowExoPlayer = true;
-      el.fitMode = "contain";
-      el.setAttribute("fit-mode", "contain");
+      // In the printer's window (model stage) the view fills it; on the plain stage it shows whole.
+      el.fitMode = this._liveFit || "contain";
+      el.setAttribute("fit-mode", el.fitMode);
       el.hass = this._hass;
       el.stateObj = this._s(id);
       this.appendChild(el);
@@ -864,6 +951,9 @@ export class PrinterBase extends HTMLElement {
       const text = this._t(JOB_PHASES.has(this._phase) ? "confirm_power_off_job" : "confirm_power_off", { name });
       return this._openConfirm({ entity, domain, service: "turn_off", text, ok: this._t("turn_off") });
     }
+    if (action === "speed" && entity && el.dataset.option) {
+      return this._call("select", "select_option", { entity_id: entity, option: el.dataset.option });
+    }
     if (action === "light" && entity) {
       return this._call(entity.split(".")[0], "toggle", { entity_id: entity });
     }
@@ -999,11 +1089,7 @@ export class PrinterBase extends HTMLElement {
     const sub = this._heroInBody() ? file || dev.model || b.name : JOB_PHASES.has(phase) && pct !== null ? `${pct} %` : dev.model || b.name;
     return `
       <div class="banner${night ? " night" : ""}${zoom ? " has-zoom" : ""} ph-${phase} ${RING_ANIM[phase] || ""}">
-        <svg class="scene" viewBox="0 0 200 80" preserveAspectRatio="xMaxYMax slice" aria-hidden="true" focusable="false">${workshopSvg(night)}${bannerPrinterSvg(
-          phase,
-          pct,
-          this._filament(dev),
-        )}</svg>
+        <svg class="scene" viewBox="0 0 200 80" preserveAspectRatio="xMaxYMax slice" aria-hidden="true" focusable="false">${workshopSvg(night)}${this._bannerPrinter(dev, phase, pct)}</svg>
         <div class="ground"></div>
         <div class="htext">
           <a class="logo-link type-icon ${cls}" href="${b.site}" target="_blank" rel="noopener noreferrer" title="${esc(b.name)}">${imgTag(b.logo, `class="logo" alt="${esc(b.name)}"`)}${svgIcon(ICONS.printer_3d, "type")}</a>
@@ -1017,6 +1103,21 @@ export class PrinterBase extends HTMLElement {
         </div>
         ${zoom}
       </div>`;
+  }
+
+  // The printer on the banner's bench: the Bambu Lab model's own drawing (see _modelKind), else the generic printer.
+  _bannerPrinter(dev, phase, pct) {
+    const kind = this._modelKind(dev);
+    if (!kind) return bannerPrinterSvg(phase, pct, this._filament(dev));
+    const done = phase === "finished" ? 1 : JOB_PHASES.has(phase) && pct !== null ? pct / 100 : null;
+    return bannerModelSvg(kind, { status: "", light: this._s(dev.e.light)?.state === "on", part: modelPart({ cover: null, done, color: this._filament(dev) }) });
+  }
+
+  // The Bambu Lab model the card draws (A1, A1 mini, P1P, P1S, X1, H2D), null for any other printer or with
+  // `printer_picture: drawn` (the generic drawn printer).
+  _modelKind(dev) {
+    if (this._config.printer_picture === "drawn" || dev.platform !== "bambu_lab") return null;
+    return bambuModel(dev.model);
   }
 
   // Whether the body shows the big progress (hero): always on the full card, only expanded on the mini card.
@@ -1151,12 +1252,19 @@ export class PrinterCard extends PrinterBase {
     const phase = phaseOf(dev, this._hass.states);
     this._phase = phase;
     const parts = [this._stage(dev, phase)];
-    const buttons = c.show_controls !== false ? this._commands(dev, phase).map((cmd) => this._cmdButton(dev, cmd)) : [];
-    const toggles = this._powerButton(dev) + this._lightButton(dev);
+    // Bambu Lab's hybrid / developer mode blocks the job's commands: a notice says why they are missing.
+    const blocked = c.show_controls !== false && JOB_PHASES.has(phase) && this._s(dev.e.hybrid)?.state === "on";
+    const buttons = c.show_controls !== false && !blocked ? this._commands(dev, phase).map((cmd) => this._cmdButton(dev, cmd)) : [];
+    // The model stage has the light's button on the light itself.
+    const toggles = this._powerButton(dev) + (this._modelKind(dev) ? "" : this._lightButton(dev));
+    if (blocked) parts.push(`<div class="note notice" role="note">${svgIcon(ICONS.info)}<span>${esc(this._t("controls_blocked"))}</span></div>`);
     if (buttons.length || toggles) parts.push(`<div class="controls">${buttons.join("")}${toggles}</div>`);
+    parts.push(this._speedControl(dev));
     if (c.show_temperatures !== false) parts.push(this._temperatures(dev));
+    if (c.show_health !== false) parts.push(this._health(dev));
     if (c.show_ams !== false) parts.push(this._ams(dev));
     if (c.show_job !== false) parts.push(this._job(dev, phase));
+    if (c.show_history === true) parts.push(this._history(dev));
     return `<style>${BASE_STYLE}${FULL_STYLE}${this._bannerStyle()}${this._accentStyle(dev)}</style>
       <ha-card>
         ${this._header(dev, phase)}
@@ -1200,6 +1308,8 @@ export class PrinterCard extends PrinterBase {
   }
 
   _media(dev, phase, pct) {
+    const kind = this._modelKind(dev);
+    if (kind) return this._modelMedia(dev, phase, pct, kind);
     const views = this._views(dev);
     const view = this._mediaView(dev, views);
     const badge = BADGES[phase] ? `<span class="pbadge ${PHASE_CLASS[phase]}">${BADGES[phase]}</span>` : "";
@@ -1243,6 +1353,284 @@ export class PrinterCard extends PrinterBase {
     return `<div class="frame"><div class="media ${view} clickable" role="button" tabindex="0" data-entity="${esc(id)}" aria-label="${esc(
       this._t(view === "print" ? "thumbnail" : "camera"),
     )}">${body}${badge}</div>${btns.length ? `<div class="mbtns">${btns.join("")}</div>` : ""}</div>`;
+  }
+
+  // The model stage: the Bambu Lab printer drawn as it stands on the desk (see model-picture.js), its AMS under it, the
+  // live data placed where it belongs — nozzle on the toolhead, bed on the bed, the status on its screen, a light button
+  // on the light, the Wi-Fi signal in the corner. The print's preview stands on the bed, filled up to the layer printed;
+  // the camera shows through the printer's window (its glass door, or the frame of an open printer), switched with the
+  // corner button as on the plain stage.
+  _modelMedia(dev, phase, pct, kind) {
+    const c = this._config;
+    const views = this._views(dev);
+    let view = this._view ?? loadView(dev.id) ?? c.media_view ?? "print";
+    if (view === "camera" && !views.camera) view = "print";
+    const camera = view === "camera";
+    const night = isNight(this._hass, c);
+    const ams = c.show_ams !== false ? this._amsSlots(dev, kind) : null;
+    const light = this._s(dev.e.light);
+    const status = JOB_PHASES.has(phase) && pct ? `${pct} %` : this._t(`s_${phase}`);
+    const cover = views.print ? this._s(views.print).attributes.entity_picture : null;
+    const part = modelPart({ cover, done: this._done(dev, phase, pct), color: this._filament(dev) });
+    const st = modelStageSvg(kind, { status, light: light?.state === "on", camera, part }, ams?.svg, night);
+    const r = (v) => Math.round(v * 100) / 100;
+    const at = (x, y) => `left:${r(x / 4)}%;top:${r((y * 100) / st.h)}%`;
+    const locale = this._locale();
+    const [wx, wy, ww, wh] = st.pts.win;
+    const out = [];
+    const pill = (key, id, icon, cls, pos, text, sub = "") => {
+      const label = esc(`${this._t(key)} ${text}${sub ? ` ${sub}` : ""}`);
+      out.push(`<button class="mpill ${cls}" style="${pos}" data-entity="${esc(id)}" title="${label}" aria-label="${label}">${svgIcon(icon)}<span>${esc(text)}</span>${sub ? `<small>${esc(sub)}</small>` : ""}</button>`);
+    };
+    const temp = (cur, target) => {
+      const s = this._s(dev.e[cur]);
+      if (!s) return null;
+      const tv = num(this._s(dev.e[target]));
+      return { key: cur, id: dev.e[cur], text: fmtTemp(s, locale), sub: tv !== null && tv > 0 ? `/ ${fmtTemp(this._s(dev.e[target]), locale)}` : "" };
+    };
+    const nozzles = (dev.e.nozzle ? [["nozzle", "nozzle_target"]] : [["nozzle_left", "nozzle_left_target"], ["nozzle_right", "nozzle_right_target"]]).map(([a, b]) => temp(a, b)).filter(Boolean);
+    const bed = temp("bed", "bed_target");
+    if (c.show_temperatures !== false) {
+      nozzles.forEach((n, i) => {
+        pill(n.key, n.id, ICONS.nozzle_heat, camera ? "r glass" : "", camera ? at(wx + ww - 8, wy + 44 + i * 26) : at(st.pts.head[0] + 6, st.pts.head[1] + i * 26), n.text, n.sub);
+      });
+      if (bed) pill("bed", bed.id, ICONS.bed, camera ? "glass" : "r", camera ? at(wx + 8, wy + wh - 18) : at(st.pts.bed[0] - 6, st.pts.bed[1] + 18), bed.text, bed.sub);
+    }
+    const dbm = num(this._s(dev.e.wifi));
+    if (dbm !== null) pill("wifi", dev.e.wifi, ICONS.wifi, `corner w${dbm > -50 ? 5 : dbm > -60 ? 4 : dbm > -67 ? 3 : dbm > -70 ? 2 : 1}`, "", `${Math.round(dbm)} dBm`);
+    if (ams?.unit) {
+      const hum = num(this._s(ams.unit.e.humidity));
+      const t = this._s(ams.unit.e.ams_temp);
+      if (hum !== null) pill("humidity", ams.unit.e.humidity, ICONS.humidity, "r hum", at(392, 248), `${Math.round(hum)} %`, valid(t) ? fmtTemp(t, locale) : "");
+    }
+    if (light && c.show_light !== false) {
+      const on = light.state === "on";
+      const lp = camera && OPEN_MODELS.has(kind) ? [wx + ww - 18, wy + 18] : st.pts.light;
+      const label = esc(this._t("light"));
+      out.push(
+        `<button class="mlight${on ? " on" : ""}" style="${at(lp[0], lp[1])}" data-action="light" data-entity="${esc(dev.e.light)}" title="${label}" aria-label="${label}" aria-pressed="${on}"${light.state === "unavailable" ? " disabled" : ""}>${svgIcon(on ? ICONS.light_on : ICONS.light_off)}</button>`,
+      );
+    }
+    let win = "";
+    if (camera) {
+      const id = views.camera;
+      const url = esc(this._s(id).attributes.entity_picture);
+      const live = id.startsWith("camera.") && c.camera_view !== "auto" && !this.preview;
+      if (live) {
+        this._live = id;
+        this._liveFit = "cover";
+      }
+      const player = live && customElements.get("ha-camera-stream");
+      const tag = player ? `<span class="tag"><span class="rec"></span>${esc(this._t("live"))}</span>` : "";
+      const src = player ? url : esc(this._snapshot(id));
+      win = `<div class="mwin" style="${at(wx, wy)};width:${r(ww / 4)}%;height:${r((wh * 100) / st.h)}%"><img class="pic" src="${src}" alt="">${live ? `<slot name="live"></slot>${tag}` : ""}</div>`;
+    }
+    const badge = BADGES[phase] ? `<span class="pbadge ${PHASE_CLASS[phase]}">${BADGES[phase]}</span>` : "";
+    const btn = (attrs, icon, label) => `<button class="mbtn" ${attrs} title="${esc(label)}" aria-label="${esc(label)}">${svgIcon(icon)}</button>`;
+    const btns = [];
+    if (views.camera) btns.push(btn(`data-action="media_view" data-view="${camera ? "print" : "camera"}"`, camera ? ICONS.cube : ICONS.video, this._t(camera ? "view_print" : "view_camera")));
+    if (camera) btns.push(btn(`data-entity="${esc(views.camera)}"`, ICONS.expand, this._t("open_camera")));
+    const id = dev.e.progress || dev.e.status || "";
+    return `<div class="frame"><div class="media model ${camera ? "camera-in" : "print"}${night ? " night" : ""} clickable" role="button" tabindex="0" data-entity="${esc(id)}" aria-label="${esc(
+      this._t(`s_${phase}`),
+    )}" style="--mh:${st.h}">${st.svg}${win}${out.join("")}${badge}</div>${btns.length ? `<div class="mbtns">${btns.join("")}</div>` : ""}</div>`;
+  }
+
+  // The AMS drawn under the printer: the unit in use (else the first), its four slots in their colors (letter of the
+  // unit and slot number, as Bambu Lab names them), the external spool beside it. An open printer stands by an AMS
+  // Lite, an enclosed one on an AMS.
+  _amsSlots(dev, kind) {
+    if (!dev.ams.length) return null;
+    const active = (id) => {
+      const a = this._s(id)?.attributes;
+      return !!a?.active && !a.empty;
+    };
+    const index = Math.max(0, dev.ams.findIndex((u) => u.trays.some(active)));
+    const unit = dev.ams[index];
+    const letter = String.fromCharCode(65 + index);
+    const dark = (c) => {
+      const m = /^#([0-9a-f]{6})$/i.exec(c || "");
+      if (!m) return true;
+      const n = parseInt(m[1], 16);
+      return 0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255) < 150;
+    };
+    const slots = unit.trays.slice(0, 4).map((id, i) => {
+      const a = this._s(id)?.attributes || {};
+      const color = a.empty ? null : filamentColor(a.color);
+      return { color, label: `${letter}${i + 1}`, active: active(id), dark: dark(color) };
+    });
+    const sp = dev.spools[0] && this._s(dev.spools[0]);
+    const ext = sp ? { color: sp.attributes?.empty ? null : filamentColor(sp.attributes?.color), active: active(dev.spools[0]) } : null;
+    const lite = OPEN_MODELS.has(kind) || /lite/i.test(unit.model || "");
+    return { unit, svg: { lite, slots, ext } };
+  }
+
+  // The speed profile as buttons (Bambu Lab's speed select): a press sets it. Read-only when the printer takes no
+  // change (no select, as in cloud mode; select unavailable; hybrid mode): the profile then shows, the buttons off.
+  _speedControl(dev) {
+    this._speedShown = false;
+    if (this._config.show_speed === false) return "";
+    const sel = this._s(dev.e.speed_select);
+    const sensor = this._s(dev.e.speed);
+    const PROFILES = ["silent", "standard", "sport", "ludicrous"];
+    let options;
+    let current;
+    let editable = false;
+    if (sel && Array.isArray(sel.attributes?.options) && sel.attributes.options.length) {
+      options = sel.attributes.options;
+      current = sel.state;
+      editable = valid(sel) && !this._offline() && this._s(dev.e.hybrid)?.state !== "on";
+      if (!valid(sel) && valid(sensor)) current = sensor.state;
+    } else if (dev.platform === "bambu_lab" && valid(sensor) && PROFILES.includes(String(sensor.state).toLowerCase())) {
+      options = PROFILES;
+      current = sensor.state;
+    } else return "";
+    this._speedShown = true;
+    const cur = String(current).toLowerCase();
+    const label = (o) => {
+      const k = `speed_${String(o).toLowerCase()}`;
+      const tr = this._t(k);
+      return tr === k ? pretty(o) : tr;
+    };
+    const buttons = options.map((o) => {
+      const on = String(o).toLowerCase() === cur;
+      const act = editable ? ` data-action="speed" data-entity="${esc(sel.entity_id)}" data-option="${esc(o)}"` : " disabled";
+      return `<button class="sopt${on ? " on" : ""}"${act} aria-pressed="${on}" title="${esc(label(o))}">${esc(label(o))}</button>`;
+    });
+    const note = editable ? "" : `<div class="note">${svgIcon(ICONS.lock)}<span>${esc(this._t("speed_readonly"))}</span></div>`;
+    return `<div class="speed-block"><div class="speed${editable ? "" : " ro"}" role="group" aria-label="${esc(this._t("speed"))}">${buttons.join("")}</div>${note}</div>`;
+  }
+
+  // The health line: online, HMS errors, a firmware update, and the Wi-Fi signal when the picture does not show it.
+  _health(dev) {
+    const chips = [];
+    const chip = (id, cls, text) => chips.push(`<span class="chip clickable ${cls}" role="button" tabindex="0" data-entity="${esc(id)}"><span class="dot"></span><span class="chip-text">${esc(text)}</span></span>`);
+    const online = this._s(dev.e.online);
+    if (valid(online)) chip(dev.e.online, online.state === "on" ? "ok" : "crit", this._t(online.state === "on" ? "online" : "s_offline"));
+    const hms = this._s(dev.e.hms);
+    if (valid(hms)) chip(dev.e.hms, hms.state === "on" ? "crit" : "ok", this._t(hms.state === "on" ? "hms_error" : "hms_ok"));
+    const fw = this._s(dev.e.firmware);
+    if (fw?.state === "on") chip(dev.e.firmware, "warn", this._t("firmware_update"));
+    const dbm = num(this._s(dev.e.wifi));
+    if (dbm !== null && !this._modelKind(dev)) chip(dev.e.wifi, dbm > -60 ? "ok" : dbm > -70 ? "warn" : "crit", `${this._t("wifi")} ${Math.round(dbm)} dBm`);
+    // Online alone says nothing the status does not: the line shows with something more.
+    return chips.length > (valid(online) ? 1 : 0) ? `<div class="health">${chips.join("")}</div>` : "";
+  }
+
+  // An AMS unit's gauges: temperature and humidity as half rings, the humidity level (1 to 5) as steps.
+  _gauges(u) {
+    const locale = this._locale();
+    const arc = (v, max) => {
+      const a = Math.PI * (1 - clamp(v / max, 0, 1));
+      const x = Math.round((32 + 26 * Math.cos(a)) * 10) / 10;
+      const y = Math.round((32 - 26 * Math.sin(a)) * 10) / 10;
+      return `<svg viewBox="0 0 64 36" aria-hidden="true"><path class="track" d="M6 32 A26 26 0 0 1 58 32"/>${v > 0 ? `<path class="val" d="M6 32 A26 26 0 0 1 ${x} ${y}"/>` : ""}</svg>`;
+    };
+    const out = [];
+    const temp = this._s(u.e.ams_temp);
+    const t = num(temp);
+    if (t !== null) out.push(`<div class="gauge temp clickable" role="button" tabindex="0" data-entity="${esc(u.e.ams_temp)}">${arc(t, 60)}<b>${esc(fmtTemp(temp, locale))}</b><span>${esc(this._t("temperature"))}</span></div>`);
+    const hum = num(this._s(u.e.humidity));
+    if (hum !== null) out.push(`<div class="gauge hum clickable" role="button" tabindex="0" data-entity="${esc(u.e.humidity)}">${arc(hum, 100)}<b>${Math.round(hum)} %</b><span>${esc(this._t("humidity"))}</span></div>`);
+    const idx = num(this._s(u.e.humidity_index));
+    if (idx !== null) {
+      const n = clamp(Math.round(idx), 0, 5);
+      out.push(`<div class="gauge lvl clickable" role="button" tabindex="0" data-entity="${esc(u.e.humidity_index)}"><span class="steps">${[1, 2, 3, 4, 5].map((i) => `<i${i <= n ? ' class="f"' : ""}></i>`).join("")}</span><b class="lvl">${n} / 5</b><span>${esc(this._t("humidity_level"))}</span></div>`);
+    }
+    return out.length > 1 ? `<div class="gauges">${out.join("")}</div>` : "";
+  }
+
+  // The 24 h history (`show_history`), folded by default and fetched only once unfolded (then every 5 minutes at most):
+  // the plug's power, the nozzle and bed temperatures, the AMS temperature and humidity.
+  _history(dev) {
+    const unit = dev.ams[0];
+    const groups = [
+      ["power", [[dev.e.power_w, "c1", "power", "W"]]],
+      ["temperatures", [[dev.e.nozzle || dev.e.nozzle_left, "c2", "nozzle"], [dev.e.bed, "c3", "bed"]]],
+      ["hist_ams", [[unit?.e.ams_temp, "c4", "temperature"], [unit?.e.humidity, "c5", "humidity"]]],
+    ]
+      .map(([label, lines]) => [label, lines.filter(([id]) => id && this._s(id))])
+      .filter(([, lines]) => lines.length);
+    if (!groups.length) return "";
+    let body = "";
+    if (!this._isCollapsed("history")) {
+      const ids = groups.flatMap(([, lines]) => lines.map(([id]) => id));
+      this._loadHistory(ids);
+      const data = this._hist?.key === ids.join(",") ? this._hist.data : null;
+      body = data
+        ? `<div class="hists">${groups.map(([label, lines]) => this._histChart(label, lines, data)).join("")}</div>`
+        : `<div class="note">${esc(this._t(this._hass.callWS ? "hist_loading" : "hist_empty"))}</div>`;
+    }
+    return this._section("history", ICONS.chart, this._t("history"), body);
+  }
+
+  _loadHistory(ids) {
+    const key = ids.join(",");
+    const now = Date.now();
+    if (!this._hass.callWS || (this._hist?.key === key && (this._hist.loading || now - this._hist.at < 300000))) return;
+    this._hist = { key, at: now, loading: true, data: this._hist?.key === key ? this._hist.data : null };
+    Promise.resolve(
+      this._hass.callWS({
+        type: "history/history_during_period",
+        start_time: new Date(now - 864e5).toISOString(),
+        end_time: new Date(now).toISOString(),
+        entity_ids: ids,
+        minimal_response: true,
+        no_attributes: true,
+        significant_changes_only: false,
+      }),
+    )
+      .then((res) => {
+        if (this._hist?.key !== key) return;
+        this._hist = { key, at: Date.now(), loading: false, data: res || {} };
+        this._html = "";
+        this._update();
+      })
+      .catch(() => {
+        if (this._hist?.key === key) this._hist.loading = false;
+      });
+  }
+
+  // One chart: each line as 48 steps of half an hour (the last value known in each), on a shared scale.
+  _histChart(label, lines, data) {
+    const end = this._hist?.at ?? Date.now();
+    const start = end - 864e5;
+    const N = 48;
+    const series = lines.map(([id]) => {
+      const pts = (data[id] || [])
+        .map((p) => [(p.lu ?? p.lc) !== undefined ? (p.lu ?? p.lc) * 1000 : Date.parse(p.last_updated || p.last_changed), parseFloat(p.s ?? p.state)])
+        .filter(([t, v]) => Number.isFinite(t) && Number.isFinite(v))
+        .sort((a, b) => a[0] - b[0]);
+      const out = [];
+      let j = 0;
+      let last = null;
+      for (let i = 0; i < N; i++) {
+        const t = start + ((i + 1) * 864e5) / N;
+        while (j < pts.length && pts[j][0] <= t) last = pts[j++][1];
+        out.push(last);
+      }
+      return out;
+    });
+    const all = series.flat().filter((v) => v !== null);
+    if (!all.length) return "";
+    const lo = Math.min(0, ...all);
+    const hi = Math.max(...all, lo + 1);
+    const locale = this._locale();
+    const poly = (vals) => {
+      const pts = vals.map((v, i) => (v === null ? null : `${Math.round((i * 3000) / (N - 1)) / 10},${Math.round((42 - ((v - lo) / (hi - lo)) * 38) * 10) / 10}`)).filter(Boolean);
+      return pts.length > 1 ? `<polyline points="${pts.join(" ")}"/>` : "";
+    };
+    const legend = lines
+      .map(([id, cls, key, unit]) => {
+        const s = this._s(id);
+        const v = num(s);
+        const text = v === null ? "—" : s.attributes?.unit_of_measurement?.startsWith("°") ? fmtTemp(s, locale) : `${fmtNum(v, locale, 0)} ${unit || s.attributes?.unit_of_measurement || ""}`.trim();
+        return `<span class="${cls}"><i></i>${esc(lines.length > 1 ? `${this._t(key)} ${text}` : text)}</span>`;
+      })
+      .join("");
+    return `<div class="hist clickable" role="button" tabindex="0" data-entity="${esc(lines[0][0])}"><div class="hh"><span>${esc(this._t(label))}</span><span class="lg">${legend}</span></div><svg viewBox="0 0 300 44" preserveAspectRatio="none" aria-hidden="true">${series
+      .map((vals, i) => `<g class="${lines[i][1]}">${poly(vals)}</g>`)
+      .join("")}</svg></div>`;
   }
 
   // The progress under the picture: the big percentage (or the state), the remaining time and the estimated end, the
@@ -1295,7 +1683,9 @@ export class PrinterCard extends PrinterBase {
       ["nozzle_left", "nozzle_left_target", "nozzle_left"],
       ["nozzle_right", "nozzle_right_target", "nozzle_right"],
     ];
-    for (const [cur, target, label, icon] of [...nozzles.map((n) => [...n, ICONS.nozzle_heat]), ["bed", "bed_target", "bed", ICONS.bed], ["chamber", "chamber_target", "chamber", ICONS.chamber]]) {
+    // The model stage shows the nozzle and the bed on the drawing: only the chamber stays a tile.
+    const onPicture = this._modelKind(dev) ? [] : [...nozzles.map((n) => [...n, ICONS.nozzle_heat]), ["bed", "bed_target", "bed", ICONS.bed]];
+    for (const [cur, target, label, icon] of [...onPicture, ["chamber", "chamber_target", "chamber", ICONS.chamber]]) {
       const s = this._s(dev.e[cur]);
       if (!s) continue;
       const tg = this._s(dev.e[target]);
@@ -1303,6 +1693,11 @@ export class PrinterCard extends PrinterBase {
       const heating = tv !== null && tv > 0;
       tiles.push(this._tile(dev.e[cur], icon, this._t(label), `${esc(fmtTemp(s, locale))}${heating ? ` <small>/ ${esc(fmtTemp(tg, locale))}</small>` : ""}`, heating ? "active" : ""));
     }
+    // The smart plug's power and current (power_entity's device, or `entities`).
+    const w = num(this._s(dev.e.power_w));
+    if (w !== null) tiles.push(this._tile(dev.e.power_w, ICONS.flash, this._t("power"), `${esc(fmtNum(w, locale, w < 10 ? 1 : 0))} W`));
+    const a = num(this._s(dev.e.current));
+    if (a !== null) tiles.push(this._tile(dev.e.current, ICONS.current_ac, this._t("current"), `${esc(fmtNum(a, locale, 2))} A`));
     return tiles.length ? `<div class="tiles">${tiles.join("")}</div>` : "";
   }
 
@@ -1338,7 +1733,7 @@ export class PrinterCard extends PrinterBase {
         hum !== null ? `<span class="hum clickable" role="button" tabindex="0" data-entity="${esc(u.e.humidity)}" title="${esc(this._t("humidity"))}">${svgIcon(ICONS.humidity)}${Math.round(hum)} %</span>` : idx !== null ? `<span class="hum clickable" role="button" tabindex="0" data-entity="${esc(u.e.humidity_index)}" title="${esc(this._t("humidity"))}">${svgIcon(ICONS.humidity)}${Math.round(idx)}/5</span>` : "",
         valid(temp) ? `<span class="hum">${svgIcon(ICONS.thermometer)}${esc(fmtTemp(temp, locale))}</span>` : "",
       ].join("");
-      return `<div class="unit"><div class="unit-head"><span class="unit-name">${esc(u.name)}</span>${meta}</div><div class="slots">${u.trays.map((id) => this._slot(id)).join("")}</div></div>`;
+      return `<div class="unit"><div class="unit-head"><span class="unit-name">${esc(u.name)}</span>${meta}</div><div class="slots">${u.trays.map((id) => this._slot(id)).join("")}</div>${this._gauges(u)}</div>`;
     });
     if (dev.spools.length) {
       units.push(`<div class="unit"><div class="unit-head"><span class="unit-name">${esc(this._t("external_spool"))}</span></div><div class="slots">${dev.spools.map((id) => this._slot(id)).join("")}</div></div>`);
@@ -1361,7 +1756,7 @@ export class PrinterCard extends PrinterBase {
       tiles.push(this._tile(dev.e.length, ICONS.length, this._t("length"), esc(fmtUnit(lv, unit, locale, 2))));
     }
     const speed = this._s(dev.e.speed);
-    if (valid(speed)) {
+    if (valid(speed) && !this._speedShown) {
       const u = speed.attributes?.unit_of_measurement;
       const v = num(speed);
       const text = u === "%" && v !== null ? `${Math.round(v)} %` : u && v !== null ? `${fmtUnit(Math.round(v), "millimeter-per-second", locale)}` : this._fmtState(speed);

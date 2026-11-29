@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.4.0 - 2026-11-29
+
+### Features
+- Bambu Lab printers drawn as themselves (#33): A1 and A1 mini (open bed-slingers by an AMS Lite), P1P (open frame), P1S, X1 Carbon / X1E and H2D (enclosed, on an AMS), recognized from the device's model, in the header and on the stage, with the light on or off as the printer's. New option `printer_picture` (`model`, the default, or `drawn` for the generic printer), in the visual editor too
+- The live data placed on the drawing: nozzle temperature on the toolhead and bed temperature on the bed (with their target while heating), the status on the printer's screen, a light button on the light, the Wi-Fi signal coloured by its strength, the print's preview on the bed filled up to the layer printed, the AMS under the printer with the slot in use outlined and its humidity
+- The camera through the printer's window (its glass door, or the frame of an open printer), filling it, with the temperatures in its corners
+- Speed profile as buttons (Silent / Standard / Sport / Ludicrous) through the integration's speed select; read-only with a note when the printer takes no change. New option `show_speed`
+- Notice when Bambu Lab's hybrid / developer mode blocks Pause, Resume and Stop, instead of hiding them silently
+- Power and current of the printer's smart plug: the power and current sensors of the `power_entity`'s device, or `entities.power_w` / `entities.current`
+- Health line: online, HMS errors and a firmware update available. New option `show_health`
+- AMS temperature and humidity as gauges, with the humidity level
+- Optional 24 h history (`show_history`, a section folded by default): the plug's power, the nozzle and bed temperatures, the AMS temperature and humidity, fetched only once unfolded
+
 ## 1.3.2 - 2026-11-27
 
 ### Fixes

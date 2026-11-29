@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { devices, entities, failed, finished, NOW, paused, preparing, states } from "../scripts/mock-states.mjs";
+import { devices, entities, failed, finished, history, hybrid, NOW, paused, preparing, states } from "../scripts/mock-states.mjs";
 import { load } from "./load.mjs";
 
 const pc = load();
@@ -43,7 +43,7 @@ test("every supported integration is found, with its main entities", () => {
 });
 
 test("the Bambu Lab AMS is merged into its printer, with its trays in order", () => {
-  const x1 = pc.resolve(makeHass()).printers.find((p) => p.platform === "bambu_lab");
+  const x1 = pc.resolve(makeHass()).printers.find((p) => p.name === "X1 Carbon");
   assert.equal(x1.ams.length, 1);
   assert.equal(x1.ams[0].name, "AMS 1");
   assert.equal(x1.ams[0].trays.length, 4);
@@ -72,7 +72,7 @@ test("each integration's states map to the card's phases", () => {
 });
 
 test("the full card shows progress, remaining time, layers, temperatures and filaments", () => {
-  const h = html(newCard({ collapsed: [] }));
+  const h = html(newCard({ collapsed: [], printer_picture: "drawn" }));
   assert.match(h, /aria-label="Progress 47 %"/);
   assert.match(h, /47<small>%<\/small>/);
   assert.match(h, /1 hr 23 min/);
@@ -176,7 +176,7 @@ test("Bambu Lab: the external spool device joins its printer; the named light wi
   };
   // The heatbed light listed before the chamber light.
   const ordered = Object.fromEntries([["light.x1_carbon_heatbed_light", ents["light.x1_carbon_heatbed_light"]], ...Object.entries(entities)]);
-  const x1 = pc.resolve({ ...makeHass(), entities: ordered }).printers.find((p) => p.platform === "bambu_lab");
+  const x1 = pc.resolve({ ...makeHass(), entities: ordered }).printers.find((p) => p.name === "X1 Carbon");
   assert.equal(x1.e.light, "light.x1_carbon_chamber_light");
   assert.deepEqual(plain(x1.spools), ["sensor.x1_carbon_external_spool"]);
   assert.equal(x1.ams.length, 1, "the external spool is not an AMS unit");
@@ -343,7 +343,7 @@ test("the editor keeps the YAML minimal", () => {
   ed.hass = makeHass();
   const events = [];
   ed.dispatchEvent = (ev) => events.push(ev);
-  ed._form.listeners["value-changed"]({ stopPropagation() {}, detail: { value: { type: "custom:printer-3d-card", device: "x1c", show_ams: true, show_job: false, title: "", collapsed: ["job"] } } });
+  ed._form.listeners["value-changed"]({ stopPropagation() {}, detail: { value: { type: "custom:printer-3d-card", device: "x1c", show_ams: true, show_job: false, title: "", collapsed: ["job", "history"], printer_picture: "model", show_history: false } } });
   assert.deepEqual(plain(events[0].detail.config), { type: "custom:printer-3d-card", device: "x1c", show_job: false });
 });
 
@@ -359,7 +359,7 @@ test("the mini card editor offers the options of its detail view", () => {
   for (const name of names(full._form.schema)) assert.ok(miniNames.includes(name), `mini editor misses ${name}`);
   assert.ok(miniNames.includes("zoom"));
   assert.ok(!miniNames.includes("entities"));
-  assert.deepEqual(plain(mini._form.data.collapsed), ["job"]);
+  assert.deepEqual(plain(mini._form.data.collapsed), ["job", "history"]);
 });
 
 test("every language has every text, and the language list matches the translations", () => {
@@ -407,7 +407,10 @@ test("the drawn printer's part grows with the progress", () => {
 test("the illustrated header: printer on its bench, status and progress, brand badge, classic header with illustration: false", () => {
   const h = html(newCard());
   assert.match(h, /class="banner ph-printing anim-printing"/);
-  assert.match(h, /<svg class="printer" x="126.4" y="8"/);
+  // A Bambu Lab model the card knows stands on the bench as itself; any other printer as the generic one.
+  assert.match(h, /<svg class="printer mprinter" x="120" y="6"/);
+  assert.match(html(newCard({ printer_picture: "drawn" })), /<svg class="printer" x="126.4" y="8"/);
+  assert.match(html(newCard({ device: "Voron 2.4" })), /<svg class="printer" x="126.4" y="8"/);
   assert.match(h, /class="ground"/);
   // The status pill on the title's line, in the icon's color; the ring shows the progress, so the subtitle names the
   // print (not the progress or the status again).
@@ -469,7 +472,7 @@ test("the power button turns the plug on at once, off only once confirmed, and s
 });
 
 test("the stage: the preview filled up to the layer printed, the camera at the button, live through Home Assistant's player", () => {
-  const card = newCard();
+  const card = newCard({ printer_picture: "drawn" });
   let h = html(card);
   // Layer 112 of 238: 52.9 % of the preview still to print, faded, under the level line.
   assert.match(h, /class="pbox" data-ratio="image.x1_carbon_cover_image" style="--ar:1;--todo:52.9%"/);
@@ -485,13 +488,13 @@ test("the stage: the preview filled up to the layer printed, the camera at the b
   assert.match(h, /data-view="print"[^>]*aria-label="Show the print"/);
   assert.match(h, /data-entity="camera.x1_carbon_camera" title="Open the camera"/);
   // Snapshots only: no slot.
-  assert.doesNotMatch(html(newCard({ media_view: "camera", camera_view: "auto" })), /<slot name="live">/);
+  assert.doesNotMatch(html(newCard({ media_view: "camera", camera_view: "auto", printer_picture: "drawn" })), /<slot name="live">/);
   // Finished: the whole preview, no level line.
-  const done = html(newCard({ show_camera: false }, makeHass(finished)));
+  const done = html(newCard({ show_camera: false, printer_picture: "drawn" }, makeHass(finished)));
   assert.match(done, /--todo:0%"><img class="pic"/);
   assert.doesNotMatch(done, /class="level"/);
   // No picture at all: the drawn printer, animated by the phase.
-  assert.match(html(newCard({ show_camera: false, show_thumbnail: false })), /class="media art clickable"[^>]*><svg class="printer"/);
+  assert.match(html(newCard({ show_camera: false, show_thumbnail: false, printer_picture: "drawn" })), /class="media art clickable"[^>]*><svg class="printer"/);
 });
 
 test("the live view is Home Assistant's camera player, kept in the light DOM and stopped once off the page", () => {
@@ -545,7 +548,7 @@ test("the snapshot refreshes every 10 s while it shows, and stops with the playe
 });
 
 test("the preview's shape is kept per entity, whatever its access token", () => {
-  const card = newCard({ show_camera: false });
+  const card = newCard({ show_camera: false, printer_picture: "drawn" });
   const listener = card.shadowRoot.listeners.load;
   const img = { classList: { contains: (c) => c === "pic" }, closest: () => ({ dataset: { ratio: "image.x1_carbon_cover_image" } }), naturalWidth: 160, naturalHeight: 90 };
   listener({ target: img });
@@ -563,4 +566,150 @@ test("a config still folding the former camera section works, and preparing befo
   const prep = html(newCard({}, makeHass({ ...preparing, "sensor.x1_carbon_print_progress": { state: "0" } })));
   assert.match(prep, /<div class="big word">Preparing<\/div>/);
   assert.match(prep, /class="pbar waiting"><div style="width:100%">/);
+});
+
+test("each Bambu Lab model has its own drawing; other models keep the generic printer", () => {
+  const cases = { A1: "a1", "A1 Mini": "a1mini", A1M: "a1mini", P1P: "p1p", P1S: "p1s", P2S: "p1s", X1C: "x1", "X1 Carbon": "x1", X1E: "x1", H2D: "h2d", H2S: "h2d" };
+  for (const [model, kind] of Object.entries(cases)) assert.equal(pc.bambuModel(model), kind, model);
+  assert.equal(pc.bambuModel("MK4"), null);
+  assert.equal(pc.bambuModel(""), null);
+});
+
+test("the model stage: the printer drawn with its live data placed on it, the preview on the bed, the AMS under it", () => {
+  const hass = makeHass();
+  const card = newCard({ device: "Bambu A1" }, hass);
+  const h = html(card);
+  assert.match(h, /class="media model print clickable"[^>]*style="--mh:320"/);
+  assert.match(h, /<svg class="mscene" viewBox="0 0 400 320"/);
+  // Nozzle on the toolhead, bed on the bed, the status on the printer's screen, Wi-Fi in the corner coloured by signal.
+  assert.match(h, /class="mpill "[^>]*data-entity="sensor.bambu_a1_nozzle_temperature"[^>]*aria-label="Nozzle 220°C \/ 220°C"/);
+  assert.match(h, /class="mpill r"[^>]*data-entity="sensor.bambu_a1_bed_temperature"[^>]*aria-label="Bed 59°C \/ 60°C"/);
+  assert.match(h, /class="mscreen"[^>]*>63 %<\/text>/);
+  assert.match(h, /class="mpill corner w3"[^>]*data-entity="sensor.bambu_a1_wi_fi_signal"/);
+  // The preview stands on the bed, coloured up to the layer printed (96 of 152).
+  assert.match(h, /<image class="mpart todo"[\s\S]*<image class="mpart"[^>]*clip-path="url\(#pcm-cut\)"/);
+  // AMS Lite (open printer): four slots, A1 in use outlined, its humidity beside it.
+  assert.equal((h.match(/class="mactive"/g) || []).length, 1);
+  assert.match(h, />A4<\/text>/);
+  // The light: a button on the light itself (not again among the buttons), the light cone drawn when it is on.
+  assert.match(h, /class="mlight on"[^>]*data-action="light" data-entity="light.bambu_a1_chamber_light"[^>]*aria-pressed="true"/);
+  assert.doesNotMatch(h, /class="btn on" data-action="light"/);
+  assert.match(h, /class="mglow"/);
+  assert.doesNotMatch(html(newCard({ device: "Bambu A1" }, makeHass({ "light.bambu_a1_chamber_light": { state: "off" } }))), /class="mglow"/);
+  click(card, { action: "light", entity: "light.bambu_a1_chamber_light" });
+  assert.deepEqual(hass.calls, [["light", "toggle", { entity_id: "light.bambu_a1_chamber_light" }]]);
+  // The nozzle and the bed are on the drawing: no tiles for them.
+  assert.doesNotMatch(h, /<span>Nozzle<\/span>/);
+  // Enclosed X1 Carbon: its AMS box, the chamber tile kept.
+  const x1 = html(newCard());
+  assert.match(x1, /<span>Chamber<\/span>/);
+  assert.match(x1, /rgba\(120,150,175,.28\)/, "the AMS box's window");
+  // No AMS: a shorter stage. Idle: nothing on the bed.
+  const bare = html(newCard({ device: "Bambu A1", show_ams: false }, makeHass({ "sensor.bambu_a1_print_status": { state: "idle" } })));
+  assert.match(bare, /style="--mh:240"/);
+  assert.doesNotMatch(bare, /class="mpart/);
+  assert.match(bare, /class="mscreen"[^>]*>Idle<\/text>/);
+  // printer_picture: drawn, or another brand: the plain stage.
+  assert.doesNotMatch(html(newCard({ device: "Bambu A1", printer_picture: "drawn" })), /class="media model/);
+  assert.doesNotMatch(html(newCard({ device: "Prusa MK4" })), /class="media model/);
+});
+
+test("the model stage's camera shows through the printer's window, filling it", () => {
+  const added = [];
+  const own = load();
+  own.window.customElements.define(
+    "ha-camera-stream",
+    class {
+      constructor() {
+        this.dataset = {};
+      }
+      setAttribute() {}
+      remove() {
+        this.removed = true;
+      }
+    },
+  );
+  const card = new own.PrinterCard();
+  card.appendChild = (el) => added.push(el);
+  card.setConfig({ device: "Bambu A1", media_view: "camera" });
+  card.hass = makeHass();
+  const h = card.shadowRoot.innerHTML;
+  assert.match(h, /class="media model camera-in clickable"/);
+  assert.match(h, /<div class="mwin" style="left:24%;top:15.63%;width:52%;height:48.75%"><img class="pic"[^>]*><slot name="live"><\/slot>/);
+  assert.equal(added[0].fitMode, "cover");
+  // The temperatures move into the window's corners; the buttons switch back to the drawing and open the camera.
+  assert.match(h, /class="mpill r glass"[^>]*data-entity="sensor.bambu_a1_nozzle_temperature"/);
+  assert.match(h, /data-action="media_view" data-view="print"/);
+  assert.match(h, /data-entity="camera.bambu_a1_camera" title="Open the camera"/);
+  click(card, { action: "media_view", view: "print" });
+  assert.equal(added[0].removed, true);
+});
+
+test("the speed profile: buttons that set it, read-only when the printer takes no change", () => {
+  const hass = makeHass();
+  const card = newCard({ device: "Bambu A1" }, hass);
+  const h = html(card);
+  assert.match(h, /<button class="sopt on" data-action="speed" data-entity="select.bambu_a1_printing_speed" data-option="standard" aria-pressed="true"/);
+  assert.doesNotMatch(h, /<span>Speed<\/span>/, "no speed tile again in the job section");
+  click(card, { action: "speed", entity: "select.bambu_a1_printing_speed", option: "sport" });
+  assert.deepEqual(hass.calls, [["select", "select_option", { entity_id: "select.bambu_a1_printing_speed", option: "sport" }]]);
+  // Hybrid / developer mode: read-only, and a notice in place of Pause and Stop.
+  const ro = html(newCard({ device: "Bambu A1" }, makeHass(hybrid)));
+  assert.match(ro, /class="speed ro"/);
+  assert.match(ro, /<button class="sopt on" disabled aria-pressed="true"/);
+  assert.match(ro, /The speed can&#39;t be changed from Home Assistant right now/);
+  assert.match(ro, /class="note notice" role="note"[\s\S]*Pause, resume and stop are blocked while the printer is in hybrid or developer mode\./);
+  assert.doesNotMatch(ro, /data-cmd="pause"/);
+  // No select at all (cloud mode): the profile from the sensor, read-only. Off: show_speed: false.
+  const noSel = makeHass();
+  delete noSel.states["select.bambu_a1_printing_speed"];
+  assert.match(html(newCard({ device: "Bambu A1" }, noSel)), /class="speed ro"/);
+  assert.doesNotMatch(html(newCard({ device: "Bambu A1", show_speed: false })), /class="speed/);
+});
+
+test("the smart plug's power and current, found on its device or set in entities", () => {
+  const h = html(newCard({ device: "Bambu A1", power_entity: "switch.a1_plug" }));
+  assert.match(h, /data-entity="sensor.a1_plug_power"[\s\S]*?<span>Power<\/span><\/div><div class="v">142 W<\/div>/);
+  assert.match(h, /data-entity="sensor.a1_plug_current"[\s\S]*?<div class="v">0.64 A<\/div>/);
+  const set = pc.findPrinter(makeHass(), { device: "Bambu A1", entities: { power_w: "sensor.other_power" }, power_entity: "switch.a1_plug" }).dev;
+  assert.equal(set.e.power_w, "sensor.other_power");
+  assert.equal(set.e.current, "sensor.a1_plug_current");
+  assert.equal(pc.findPrinter(makeHass(), { device: "Bambu A1" }).dev.e.power_w, undefined);
+});
+
+test("the health line and the AMS gauges", () => {
+  const h = html(newCard({ device: "Bambu A1" }));
+  assert.match(h, /<div class="health">[\s\S]*Online[\s\S]*No HMS error[\s\S]*class="chip clickable warn"[^>]*data-entity="update.bambu_a1_firmware_update"/);
+  assert.doesNotMatch(html(newCard({ device: "Bambu A1", show_health: false })), /class="health"/);
+  // The plain stage has no Wi-Fi on a picture: the line shows it.
+  assert.match(html(newCard({ device: "Bambu A1", printer_picture: "drawn" })), /Wi-Fi -63 dBm/);
+  const x1 = html(newCard({ collapsed: [] }));
+  assert.match(x1, /class="gauge temp clickable"[\s\S]*27°C[\s\S]*class="gauge hum clickable"[\s\S]*18 %[\s\S]*class="gauge lvl clickable"[\s\S]*2 \/ 5/);
+});
+
+test("the 24 h history: folded by default, fetched once unfolded, drawn from Home Assistant's history", async () => {
+  const hass = makeHass();
+  const calls = [];
+  hass.callWS = (msg) => {
+    calls.push(msg);
+    return Promise.resolve(history);
+  };
+  assert.doesNotMatch(html(newCard({ device: "Bambu A1" }, hass)), /data-section="history"/, "off unless show_history");
+  const card = newCard({ device: "Bambu A1", show_history: true, power_entity: "switch.a1_plug" }, hass);
+  assert.match(html(card), /data-section="history" aria-expanded="false"/);
+  assert.equal(calls.length, 0, "folded: nothing fetched");
+  click(card, { action: "toggle_section", section: "history" });
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].type, "history/history_during_period");
+  assert.deepEqual(plain(calls[0].entity_ids), ["sensor.a1_plug_power", "sensor.bambu_a1_nozzle_temperature", "sensor.bambu_a1_bed_temperature"]);
+  assert.match(html(card), /Loading…/);
+  await new Promise((r) => setTimeout(r, 0));
+  const h = html(card);
+  assert.match(h, /<div class="hist clickable"[^>]*data-entity="sensor.a1_plug_power"/);
+  assert.match(h, /<polyline points="/);
+  assert.match(h, /Nozzle 220°C/);
+  card.hass = { ...hass, states: { ...hass.states } };
+  assert.equal(calls.length, 1, "kept for 5 minutes");
+  const noWs = newCard({ device: "Bambu A1", show_history: true, collapsed: [] });
+  assert.match(html(noWs), /No history/);
 });

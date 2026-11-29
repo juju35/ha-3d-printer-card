@@ -57,7 +57,7 @@ export const resolve = (hass) => {
     if (item.e.status || item.e.progress || item.e.printer_state) {
       printers.push({ id, name: devName(d), model: d.model || "", platform: item.platform, e: item.e, trays: item.trays, spools: item.spools, ams: [] });
     } else if (item.trays.length || item.spools.length) {
-      units.push({ id, name: devName(d), via: d.via_device_id, platform: item.platform, e: item.e, trays: item.trays, spools: item.spools });
+      units.push({ id, name: devName(d), model: d.model || "", via: d.via_device_id, platform: item.platform, e: item.e, trays: item.trays, spools: item.spools });
     }
   }
   printers.sort((a, b) => a.name.localeCompare(b.name));
@@ -75,6 +75,24 @@ export const resolve = (hass) => {
 
 export const listPrinters = (hass) => (resolve(hass)?.printers || []).map((p) => ({ value: p.id, label: p.name }));
 
+// The power and current sensors of a device (the printer's smart plug), found once per entity registry.
+export const _plugCache = new WeakMap();
+export const plugSensors = (hass, deviceId) => {
+  let byDevice = _plugCache.get(hass.entities);
+  if (!byDevice) _plugCache.set(hass.entities, (byDevice = new Map()));
+  if (byDevice.has(deviceId)) return byDevice.get(deviceId);
+  const found = {};
+  for (const e of Object.values(hass.entities)) {
+    if (e.device_id !== deviceId || !e.entity_id.startsWith("sensor.")) continue;
+    const dc = hass.states[e.entity_id]?.attributes?.device_class;
+    if (dc === "power") found.power ??= e.entity_id;
+    if (dc === "current") found.current ??= e.entity_id;
+  }
+  // Not kept while the states are not there yet (the first render may come before them).
+  if (found.power || found.current) byDevice.set(deviceId, found);
+  return found;
+};
+
 // The printer of a config, with the entities set by hand (`entities`, `camera_entity`, `light_entity`, `power_entity`) on top.
 export const findPrinter = (hass, config) => {
   const m = resolve(hass);
@@ -86,6 +104,15 @@ export const findPrinter = (hass, config) => {
   if (config.camera_entity) extra.camera = config.camera_entity;
   if (config.light_entity) extra.light = config.light_entity;
   if (config.power_entity) extra.power = config.power_entity;
+  // The printer's power and current: set in `entities` (power_w, current), else the power and current sensors of the
+  // smart plug's own device (power_entity).
+  const plug = extra.power && hass.entities[extra.power]?.device_id;
+  if (plug && !(extra.power_w && extra.current)) {
+    const found = plugSensors(hass, plug);
+    extra.power_w ??= found.power;
+    extra.current ??= found.current;
+    for (const k of ["power_w", "current"]) if (!extra[k]) delete extra[k];
+  }
   return { dev: Object.keys(extra).length ? { ...base, e: { ...base.e, ...extra } } : base };
 };
 

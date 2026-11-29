@@ -9,6 +9,7 @@ import "./helpers.js";
 import "./in-place-redraw.js";
 import "./registry-based-resolution.js";
 import "./printer-picture.js";
+import "./model-picture.js";
 import "./header-illustration.js";
 import "./styles.js";
 import "./visual-editors.js";

@@ -89,16 +89,20 @@ export class PrinterCardEditor extends PrinterEditorBase {
       ["show_ams", true],
       ["show_job", true],
       ["show_camera", true],
+      ["show_speed", true],
+      ["show_health", true],
+      ["show_history", false],
     ];
   }
 
   static get defaults() {
-    return { collapsed: DEFAULT_COLLAPSED, illustration_theme: "auto", media_view: "print", camera_view: "live" };
+    return { collapsed: DEFAULT_COLLAPSED, illustration_theme: "auto", printer_picture: "model", media_view: "print", camera_view: "live" };
   }
 
   static extraFields(tr) {
     return [
       { name: "illustration_theme", selector: { select: { mode: "dropdown", options: ["auto", "day", "night"].map((value) => ({ value, label: tr(`theme_${value}`) })) } } },
+      { name: "printer_picture", selector: { select: { mode: "dropdown", options: ["model", "drawn"].map((value) => ({ value, label: tr(`picture_${value}`) })) } } },
       {
         name: "collapsed",
         selector: { select: { multiple: true, mode: "list", options: SECTIONS.map((value) => ({ value, label: tr(value) })) } },

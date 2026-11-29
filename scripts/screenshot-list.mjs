@@ -1,7 +1,7 @@
 // The README screenshots (PNG) and animations (GIF) rendered by scripts/screenshots.mjs.
 // Every capture has a twin in the other theme ("-dark" for a light capture, "-light" for a dark one) that shows
 // exactly the same state: only the theme differs (checked by test/screenshots.test.mjs).
-import { failed, finished, paused, preparing, printing } from "./mock-states.mjs";
+import { failed, finished, hybrid, paused, preparing, printing } from "./mock-states.mjs";
 
 const twins = (list) =>
   list.flatMap((s) => [s, { ...s, file: `${s.file}-${s.theme === "light" ? "dark" : "light"}`, theme: s.theme === "light" ? "dark" : "light" }]);
@@ -12,6 +12,12 @@ const MINI = { type: "printer-3d-mini-card", width: 380 };
 export const shots = twins([
   { file: "card", theme: "light", ...FULL, config: { device: "X1 Carbon", collapsed: [] } },
   { file: "card-camera", theme: "dark", ...FULL, config: { device: "X1 Carbon", media_view: "camera", show_ams: false, show_job: false } },
+  // Bambu Lab A1 with its AMS Lite: the model drawn with its live data, the camera through its frame, the controls
+  // blocked by the hybrid mode, the plug's 24 h history.
+  { file: "card-a1", theme: "light", ...FULL, config: { device: "Bambu A1", power_entity: "switch.a1_plug" } },
+  { file: "card-a1-camera", theme: "dark", ...FULL, config: { device: "Bambu A1", media_view: "camera", show_ams: false, show_job: false } },
+  { file: "card-a1-hybrid", theme: "light", ...FULL, config: { device: "Bambu A1", show_ams: false, show_job: false }, overrides: hybrid },
+  { file: "card-history", theme: "light", ...FULL, history: true, config: { device: "Bambu A1", power_entity: "switch.a1_plug", show_history: true, collapsed: ["job"], show_ams: false, show_job: false } },
   { file: "card-octoprint", theme: "dark", ...FULL, config: { device: "Workshop printer" } },
   { file: "card-moonraker", theme: "light", ...FULL, config: { device: "Voron 2.4", collapsed: [] } },
   { file: "card-prusalink", theme: "dark", ...FULL, config: { device: "Prusa MK4", collapsed: [] } },
