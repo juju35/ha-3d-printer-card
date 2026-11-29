@@ -343,7 +343,7 @@ test("the editor keeps the YAML minimal", () => {
   ed.hass = makeHass();
   const events = [];
   ed.dispatchEvent = (ev) => events.push(ev);
-  ed._form.listeners["value-changed"]({ stopPropagation() {}, detail: { value: { type: "custom:printer-3d-card", device: "x1c", show_ams: true, show_job: false, title: "", collapsed: ["job", "history"], printer_picture: "model", show_history: false } } });
+  ed._form.listeners["value-changed"]({ stopPropagation() {}, detail: { value: { type: "custom:printer-3d-card", device: "x1c", show_ams: true, show_job: false, title: "", collapsed: ["job", "objects", "history"], printer_picture: "model", show_history: false } } });
   assert.deepEqual(plain(events[0].detail.config), { type: "custom:printer-3d-card", device: "x1c", show_job: false });
 });
 
@@ -359,7 +359,7 @@ test("the mini card editor offers the options of its detail view", () => {
   for (const name of names(full._form.schema)) assert.ok(miniNames.includes(name), `mini editor misses ${name}`);
   assert.ok(miniNames.includes("zoom"));
   assert.ok(!miniNames.includes("entities"));
-  assert.deepEqual(plain(mini._form.data.collapsed), ["job", "history"]);
+  assert.deepEqual(plain(mini._form.data.collapsed), ["job", "objects", "history"]);
 });
 
 test("every language has every text, and the language list matches the translations", () => {
@@ -742,8 +742,8 @@ test("the editor offers to fold the history only when it is shown", () => {
     ed.hass = makeHass();
     return plain(ed._form.schema.find((f) => f.name === "collapsed").selector.select.options.map((o) => o.value));
   };
-  assert.deepEqual(options({}), ["ams", "job"]);
-  assert.deepEqual(options({ show_history: true }), ["ams", "job", "history"]);
+  assert.deepEqual(options({}), ["ams", "job", "objects"]);
+  assert.deepEqual(options({ show_history: true }), ["ams", "job", "objects", "history"]);
 });
 
 test("the camera's snapshot refreshed every 10 s reaches the printer's window too", () => {
@@ -779,4 +779,117 @@ test("AMS slot labels read on light, dark and see-through filaments", () => {
   card._hass = hass;
   const slots = plain(card._amsSlots(dev, "a1").svg.slots);
   assert.deepEqual(slots.slice(0, 3).map((t) => t.dark), [false, true, false]);
+});
+
+test("newer Bambu Lab models get a drawing: P2S, H2S, H2C, H2D Pro, X2D", () => {
+  const cases = { P2S: "p1s", H2S: "h2d", H2C: "h2d", "H2D Pro": "h2d", X2D: "x1" };
+  for (const [model, kind] of Object.entries(cases)) assert.equal(pc.bambuModel(model), kind, model);
+});
+
+test("the drawing follows the printer: door and top cover open, the part fan turning, two nozzles and the one in use", () => {
+  const h2 = html(newCard({ device: "Bambu H2D", collapsed: [] }));
+  assert.match(h2, /class="mdoor"/);
+  assert.match(h2, /class="chip clickable warn"[^>]*data-entity="binary_sensor.bambu_h2d_door"[\s\S]*?Door open/);
+  assert.doesNotMatch(h2, /class="mlid"/);
+  assert.match(html(newCard({ device: "Bambu H2D" }, makeHass({ "binary_sensor.bambu_h2d_door": { state: "off" } }))), /stroke="rgba\(255,255,255,.35\)"/, "closed: the glass door");
+  // Two nozzles from the entities: L and R on the drawing; the left one, not in use, dimmed.
+  assert.match(h2, /data-entity="sensor.bambu_h2d_left_nozzle_temperature"[^>]*><svg[\s\S]*?<span>L 34°C<\/span>/);
+  assert.match(h2, /<span>R 31°C<\/span>/);
+  assert.match(h2, /fill="#c9a24a" opacity=".45"/);
+  // The part cooling fan at 80 %: its blades turn on the toolhead.
+  assert.match(html(newCard()), /class="mblades on" style="--mspin:0.75s"/);
+  assert.match(h2, /class="mblades"/);
+  // The top cover open: lifted on the drawing (and in the banner, whose crop makes room for it), a warning chip.
+  const cover = makeHass();
+  const ents = { ...entities, "binary_sensor.bambu_h2d_top_cover": { entity_id: "binary_sensor.bambu_h2d_top_cover", device_id: "h2d", platform: "bambu_lab", translation_key: "top_cover_open" } };
+  cover.states["binary_sensor.bambu_h2d_top_cover"] = { entity_id: "binary_sensor.bambu_h2d_top_cover", state: "on", attributes: { device_class: "door" } };
+  const open = html(newCard({ device: "Bambu H2D" }, { ...cover, entities: ents }));
+  assert.equal((open.match(/class="mlid"/g) || []).length, 2, "on the stage and in the banner");
+  assert.match(open, /viewBox="68 2 300 234"/, "the banner's crop taller for the lid, wider for the door");
+  assert.match(open, /data-entity="binary_sensor.bambu_h2d_top_cover"[\s\S]*?Top cover open/);
+  cover.states["binary_sensor.bambu_h2d_top_cover"].state = "off";
+  assert.doesNotMatch(html(newCard({ device: "Bambu H2D" }, { ...cover, entities: ents })), /class="mlid"/);
+});
+
+test("fans: their speed in the tiles, the icon turning with it; a press opens the fan's controls", () => {
+  const h = html(newCard());
+  assert.match(h, /class="tile clickable fan on" style="--spin:0.75s" role="button" tabindex="0" data-entity="fan.x1_carbon_cooling_fan"[\s\S]*?Part cooling[\s\S]*?80 %/);
+  assert.match(h, /data-entity="sensor.x1_carbon_aux_fan"[\s\S]*?Auxiliary fan[\s\S]*?40 %/);
+  assert.match(h, /class="tile clickable fan" role="button" tabindex="0" data-entity="sensor.x1_carbon_chamber_fan"/);
+  assert.doesNotMatch(html(newCard({ show_fans: false })), /class="tile clickable fan/);
+});
+
+test("AMS: drying with its temperature and time left, more units, multi-color filaments, a fuller tooltip", () => {
+  const h2 = html(newCard({ device: "Bambu H2D", collapsed: [] }));
+  assert.match(h2, /class="dry clickable"[^>]*>Drying · 55°C · 3 hr 10 min left<\/span>/);
+  assert.match(h2, /class="mdry"/);
+  assert.match(h2, />\+1<\/text>/, "the AMS HT counted beside the AMS drawn");
+  assert.match(h2, /AMS HT/);
+  const x1 = html(newCard({ collapsed: [] }));
+  assert.match(x1, /<linearGradient id="pcm-mc1">/, "multi-color slot on the drawing");
+  assert.match(x1, /<linearGradient id="pc-spool-sensor_x1_carbon_ams_1_tray_2-g">/, "and its spool in the section");
+  assert.match(x1, /title="PLA, Bambu PLA Basic, 64 %, 190–240 °C, K 0.020"/);
+});
+
+test("the print's objects: folded by default, a press skips one once confirmed, the skipped ones crossed out", () => {
+  const hass = makeHass();
+  const card = newCard({}, hass);
+  assert.match(html(card), /data-section="objects" aria-expanded="false"/);
+  assert.match(html(card), /Objects · 3 \/ 4/);
+  const open = newCard({ collapsed: [] }, hass);
+  const h = html(open);
+  assert.match(h, /<button class="obj" data-action="skip" data-object="409" data-label="Organizer tray"/);
+  assert.match(h, /<button class="obj" disabled title="Phone stand · Skipped">/);
+  click(open, { action: "skip", object: "1463", label: "Pen cup" });
+  assert.match(html(open), /Skip Pen cup on X1 Carbon\? It will not be printed\./);
+  assert.equal(hass.calls.length, 0);
+  click(open, { action: "confirm_ok" });
+  assert.deepEqual(hass.calls, [["bambu_lab", "skip_objects", { device_id: "x1c", objects: "1463" }]]);
+  // Not while idle, nor with show_objects: false.
+  assert.doesNotMatch(html(newCard({ collapsed: [] }, makeHass({ "sensor.x1_carbon_print_status": { state: "idle" } }))), /data-section="objects"/);
+  assert.doesNotMatch(html(newCard({ show_objects: false })), /data-section="objects"/);
+});
+
+test("print job details: elapsed time, nozzle fitted and plate; hours of printing on the health line", () => {
+  const h = html(newCard({ collapsed: [] }));
+  assert.match(h, /<span>Elapsed<\/span><\/div><div class="v">1 hr 14 min<\/div>/);
+  assert.match(h, /<span>Nozzle<\/span><\/div><div class="v ellipsis" title="0.4 mm · Hardened steel">0.4 mm · Hardened steel<\/div>/);
+  assert.match(h, /<span>Plate<\/span><\/div><div class="v ellipsis" title="Textured plate">Textured plate<\/div>/);
+  assert.match(h, /class="chip clickable idle"[^>]*data-entity="sensor.x1_carbon_total_usage"[\s\S]*?1,284 h of printing/);
+});
+
+test("review fixes: one nozzle drawn when the printer reports one, a fair objects count, readable +N, the fan entity alone", () => {
+  // A wide printer (H2S) that reports a single nozzle: one nozzle on the toolhead.
+  const h2s = makeHass();
+  const devs = { ...devices, h2d: { ...devices.h2d, model: "H2S" } };
+  const ents = Object.fromEntries(Object.entries(entities).filter(([id]) => !/bambu_h2d_(left|right)_/.test(id)));
+  ents["sensor.bambu_h2d_nozzle_temperature"] = { entity_id: "sensor.bambu_h2d_nozzle_temperature", device_id: "h2d", platform: "bambu_lab", translation_key: "nozzle_temp" };
+  h2s.states["sensor.bambu_h2d_nozzle_temperature"] = { entity_id: "sensor.bambu_h2d_nozzle_temperature", state: "33", attributes: { unit_of_measurement: "°C" } };
+  const one = html(newCard({ device: "Bambu H2D" }, { ...h2s, devices: devs, entities: ents }));
+  // Counted on the stage's drawing (the banner draws the printer too).
+  const nozzles = (h) => (h.slice(h.indexOf('class="mscene"')).match(/<path d="M[\d.]+ 102h8l-4 8z"/g) || []).length;
+  assert.equal(nozzles(one), 1, "one nozzle");
+  assert.equal(nozzles(html(newCard({ device: "Bambu H2D" }))), 2, "two on the H2D");
+  // Skipped ids of an earlier print do not count.
+  const stale = makeHass({ "sensor.x1_carbon_skipped_objects": { attributes: { objects: [2205, 9999, 8888] } } });
+  assert.match(html(newCard({}, stale)), /Objects · 3 \/ 4/);
+  // The fan entity alone (no speed sensor): the tile and the toolhead's blades both follow it.
+  const fanOnly = makeHass();
+  delete fanOnly.states["sensor.x1_carbon_cooling_fan"];
+  const h = html(newCard({}, fanOnly));
+  assert.match(h, /class="mblades on" style="--mspin:0.75s"/);
+  assert.match(h, /class="tile clickable fan on" style="--spin:0.75s" role="button" tabindex="0" data-entity="fan.x1_carbon_cooling_fan"/);
+});
+
+test("review fixes: +N inside the AMS Lite's bar, the nozzle in use's diameter, L / R not spoken twice", () => {
+  // A second AMS Lite unit: its count written inside the first one's dark base bar.
+  const two = makeHass();
+  const devs = { ...devices, a1_ams2: { id: "a1_ams2", name: "AMS Lite 2", model: "AMS Lite", identifiers: [], name_by_user: null, via_device_id: "a1" } };
+  const ents = { ...entities, "sensor.bambu_a1_ams_lite_2_tray_1": { entity_id: "sensor.bambu_a1_ams_lite_2_tray_1", device_id: "a1_ams2", platform: "bambu_lab", translation_key: "tray" } };
+  two.states["sensor.bambu_a1_ams_lite_2_tray_1"] = { entity_id: "sensor.bambu_a1_ams_lite_2_tray_1", state: "PLA", attributes: { color: "#FFFFFFFF", empty: false } };
+  assert.match(html(newCard({ device: "Bambu A1" }, { ...two, devices: devs, entities: ents })), /y="308" text-anchor="end" font-size="8" font-weight="700" fill="#e6e9ee">\+1<\/text>/);
+  const h2 = html(newCard({ device: "Bambu H2D", collapsed: [] }));
+  // The right nozzle (0.6 mm) is the one in use.
+  assert.match(h2, /<span>Nozzle<\/span><\/div><div class="v ellipsis" title="0.6 mm · Hardened steel">/);
+  assert.match(h2, /aria-label="Left nozzle 34°C"[^>]*><svg[\s\S]*?<span>L 34°C<\/span>/);
 });

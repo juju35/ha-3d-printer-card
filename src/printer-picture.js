@@ -46,7 +46,7 @@ export const printerSvg = (phase, pct, filament) => {
 // them, as thick as what is left (`level`, 0 to 1; 1 when the spool does not tell). The winding's lines run across
 // the filament (they scroll on the spool in use while printing). `clip` names the clip path, unique in the card.
 // An empty slot: the flanges and the core, the filament's place dashed.
-export const spoolSvg = (color, level, clip) => {
+export const spoolSvg = (color, level, clip, colors = null) => {
   const flanges = `<rect class="flange" x="2" y="2" width="6" height="44" rx="2.5"/><rect class="flange" x="32" y="2" width="6" height="44" rx="2.5"/>`;
   const core = `<rect class="core" x="8" y="19" width="24" height="10"/>`;
   if (color === null) return `<svg class="spool-svg" viewBox="0 0 40 48" aria-hidden="true">${core}<rect class="ghost" x="9" y="5" width="22" height="38" rx="2"/>${flanges}</svg>`;
@@ -54,7 +54,11 @@ export const spoolSvg = (color, level, clip) => {
   const y = Math.round((24 - h / 2) * 10) / 10;
   const lines = [];
   for (let x = 6.5; x < 36; x += 3) lines.push(`M${x} ${y}v${h}`);
-  return `<svg class="spool-svg" viewBox="0 0 40 48" aria-hidden="true"><defs><clipPath id="${clip}"><rect x="8" y="${y}" width="24" height="${h}"/></clipPath></defs>${core}<g clip-path="url(#${clip})"><rect class="fil" x="8" y="${y}" width="24" height="${h}" style="fill:${esc(color)}"/><path class="wind" d="${lines.join("")}"/><rect class="shine" x="8" y="${y}" width="5" height="${h}"/></g><rect class="fil-edge" x="8" y="${y}" width="24" height="${h}"/>${flanges}</svg>`;
+  return `<svg class="spool-svg" viewBox="0 0 40 48" aria-hidden="true"><defs><clipPath id="${clip}"><rect x="8" y="${y}" width="24" height="${h}"/></clipPath></defs>${core}${
+    colors && colors.length > 1
+      ? `<linearGradient id="${clip}-g">${colors.map((c, i) => `<stop offset="${Math.round((i * 1000) / colors.length) / 10}%" stop-color="${esc(c)}"/><stop offset="${Math.round(((i + 1) * 1000) / colors.length) / 10}%" stop-color="${esc(c)}"/>`).join("")}</linearGradient>`
+      : ""
+  }<g clip-path="url(#${clip})"><rect class="fil" x="8" y="${y}" width="24" height="${h}" style="fill:${colors && colors.length > 1 ? `url(#${clip}-g)` : esc(color)}"/><path class="wind" d="${lines.join("")}"/><rect class="shine" x="8" y="${y}" width="5" height="${h}"/></g><rect class="fil-edge" x="8" y="${y}" width="24" height="${h}"/>${flanges}</svg>`;
 };
 
 // Progress ring around the picture: the track, the progress arc, and the moving highlight of the phase.

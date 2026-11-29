@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.5.0 - 2026-11-29
+
+### Features
+- Skip an object of the print (Bambu Lab): the print's objects in a section folded by default, a press skips one after a confirmation, the skipped ones crossed out. New option `show_objects`
+- Fans: part cooling, auxiliary, chamber and exhaust fan speeds in the tiles, the icon turning faster with the speed; a press opens the fan's controls. New option `show_fans`
+- The drawing follows the printer: the glass door swings open and the top cover lifts with their sensors, the toolhead's fan turns with the part cooling fan, the nozzle in use lit on a dual-nozzle printer (L / R on the temperatures), multi-color filaments in bands, an AMS drying warmed up, the count of the other AMS units
+- AMS drying: « Drying · temperature · time left » on the unit; each spool's tooltip with its nozzle temperatures and K factor; multi-color spools in the section too
+- Print job: elapsed time, the nozzle fitted (diameter and type) and the build plate; health line: door and top cover open, hours of printing
+- Drawings for the newer models: P2S, H2S, H2C, H2D Pro, X2D; two nozzles drawn whenever the printer reports both
+
 ## 1.4.0 - 2026-11-29
 
 ### Features

@@ -56,6 +56,29 @@ export const KEYS = {
     firmware_update: "firmware",
     hybrid_mode_blocks_control: "hybrid",
     printing_speed: "speed_select",
+    door_open: "door",
+    top_cover_open: "top_cover",
+    cooling_fan_speed: "fan_cooling",
+    aux_fan_speed: "fan_aux",
+    chamber_fan_speed: "fan_chamber",
+    exhaust_fan_speed: "fan_exhaust",
+    cooling_fan: "fanctl_cooling",
+    aux_fan: "fanctl_aux",
+    chamber_fan: "fanctl_chamber",
+    exhaust_fan: "fanctl_exhaust",
+    printable_objects: "objects",
+    skipped_objects: "skipped",
+    print_elapsed_time: "elapsed",
+    nozzle_type: "nozzle_type",
+    nozzle_diameter: "nozzle_diameter",
+    left_nozzle_diameter: "nozzle_diameter_left",
+    right_nozzle_diameter: "nozzle_diameter_right",
+    print_bed_type: "bed_type",
+    active_nozzle: "active_nozzle",
+    total_usage_hours: "usage_hours",
+    drying: "drying",
+    remaining_drying_time: "drying_left",
+    drying_temperature: "drying_temp",
   },
   octoprint: { status: "status", file_name: "file" },
   moonraker: {},
@@ -140,7 +163,22 @@ export const KEY_DOMAINS = {
   online: ["binary_sensor"],
   hybrid: ["binary_sensor"],
   wifi: ["sensor"],
+  door: ["binary_sensor"],
+  top_cover: ["binary_sensor"],
+  drying: ["binary_sensor"],
+  fanctl_cooling: ["fan"],
+  fanctl_aux: ["fan"],
+  fanctl_chamber: ["fan"],
+  fanctl_exhaust: ["fan"],
 };
+
+// The printer's fans: [name, speed sensor key, fan entity key] (the fan entity, when there is one, opens its controls).
+export const FANS = [
+  ["fan_cooling", "fan_cooling", "fanctl_cooling"],
+  ["fan_aux", "fan_aux", "fanctl_aux"],
+  ["fan_chamber", "fan_chamber", "fanctl_chamber"],
+  ["fan_exhaust", "fan_exhaust", "fanctl_exhaust"],
+];
 
 // State of the status entity → phase of the printer, per integration.
 export const PHASES = {
@@ -193,5 +231,5 @@ export const JOB_PHASES = new Set(["printing", "preparing", "paused", "attention
 // Animation of the progress ring, per phase (see RING_CSS).
 export const RING_ANIM = { printing: "anim-printing", preparing: "anim-preparing", paused: "anim-paused", attention: "anim-paused" };
 
-export const DEFAULT_COLLAPSED = ["job", "history"];
-export const SECTIONS = ["ams", "job", "history"];
+export const DEFAULT_COLLAPSED = ["job", "objects", "history"];
+export const SECTIONS = ["ams", "job", "objects", "history"];

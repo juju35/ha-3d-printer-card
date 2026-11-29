@@ -2,7 +2,7 @@
 // Styles
 // ---------------------------------------------------------------------------
 import { ICONS } from "./core.js";
-import { BRANDS, DEFAULT_COLLAPSED, JOB_PHASES, PHASE_CLASS, RING_ANIM, SECTIONS } from "./integrations.js";
+import { BRANDS, DEFAULT_COLLAPSED, FANS, JOB_PHASES, PHASE_CLASS, RING_ANIM, SECTIONS } from "./integrations.js";
 import { ago, clamp, esc, filamentColor, fmtClock, fmtHours, fmtNum, fmtTemp, fmtUnit, hoursOf, intlLocale, num, pretty, svgIcon, t, valid } from "./helpers.js";
 import { findPrinter, phaseOf, resolve } from "./registry-based-resolution.js";
 import { BADGES, printerSvg, ringSvg, spoolSvg } from "./printer-picture.js";
@@ -153,6 +153,11 @@ export const BASE_STYLE = `
   .anim-preparing .mtip { animation: pc-glow 1.5s ease-in-out infinite alternate; }
   .anim-paused .mhead, .ph-attention .mhead { transform: translateX(-34px); }
   .mpart.todo { opacity: .3; filter: grayscale(1); }
+  .mblades { transform-box: fill-box; transform-origin: center; }
+  .mblades.on { animation: pc-spin var(--mspin, 1s) linear infinite; }
+  .mdry path { transform-box: fill-box; transform-origin: center; animation: pc-rise 1.8s ease-in infinite; }
+  .mdry path:nth-child(2) { animation-delay: .6s; }
+  .mdry path:nth-child(3) { animation-delay: 1.2s; }
   .mlevel { fill: var(--c, var(--pc-accent)); }
   .mlevel-top { fill: #fff; opacity: .45; }
   @keyframes pc-mtravel { 0%, 100% { transform: translateX(-16px); } 50% { transform: translateX(16px); } }
@@ -347,6 +352,20 @@ export const FULL_STYLE = `
   .note.notice { padding: 8px 10px; border-radius: 10px; color: color-mix(in srgb, var(--pc-active) 55%, var(--primary-text-color));
                background: color-mix(in srgb, var(--pc-active) 12%, transparent); }
   .speed-block { display: flex; flex-direction: column; gap: 4px; }
+  /* Fans: the icon turns, faster with the speed. */
+  .tile.fan.on .k .icon { color: var(--pc-active); animation: pc-spin var(--spin, 1s) linear infinite; transform-origin: center; }
+  /* The objects of the print: a press skips one (once confirmed); the skipped ones crossed out. */
+  .objects { display: flex; flex-wrap: wrap; gap: 6px; }
+  .obj { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 5px 10px; border-radius: 15px;
+         font-size: 12px; cursor: pointer; background: var(--secondary-background-color, rgba(127,127,127,.08)); color: var(--primary-text-color); }
+  .obj span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .obj .icon { width: 14px; height: 14px; color: var(--secondary-text-color); }
+  .obj:hover:not([disabled]) { background: color-mix(in srgb, var(--pc-crit) 12%, var(--secondary-background-color, transparent)); }
+  .obj[disabled] { cursor: default; color: var(--secondary-text-color); }
+  .obj[disabled] span { text-decoration: line-through; }
+  .obj:focus-visible { outline: 2px solid var(--primary-color, var(--pc-accent)); outline-offset: 2px; }
+  .unit-head .dry { display: inline-flex; align-items: center; gap: 3px; padding: 1px 7px; border-radius: 10px; font-weight: 500;
+                    color: color-mix(in srgb, var(--pc-warn) 55%, var(--primary-text-color)); background: color-mix(in srgb, var(--pc-warn) 15%, transparent); }
   /* The health line: online, HMS errors, firmware update (and Wi-Fi when the picture does not show it). */
   .health { display: flex; flex-wrap: wrap; gap: 6px; }
   .health .chip { max-width: none; padding: 2px 9px; }
@@ -921,9 +940,9 @@ export class PrinterBase extends HTMLElement {
       ev.stopPropagation();
       const action = el?.dataset.action;
       if (action === "confirm_ok") {
-        const { entity, domain = "button", service = "press" } = this._confirm;
+        const { entity, domain = "button", service = "press", data } = this._confirm;
         this._closeConfirm();
-        this._call(domain, service, { entity_id: entity });
+        this._call(domain, service, data || { entity_id: entity });
       } else if (action === "confirm_cancel" || (action === "confirm_backdrop" && path[0] === el)) {
         this._closeConfirm();
       }
@@ -955,6 +974,13 @@ export class PrinterBase extends HTMLElement {
       const name = this._config.title || this._dev?.name || "";
       const text = this._t(JOB_PHASES.has(this._phase) ? "confirm_power_off_job" : "confirm_power_off", { name });
       return this._openConfirm({ entity, domain, service: "turn_off", text, ok: this._t("turn_off") });
+    }
+    // Skip an object of the print, once confirmed (it cannot be printed back).
+    if (action === "skip" && el.dataset.object) {
+      const object = el.dataset.object;
+      const label = el.dataset.label || object;
+      const name = this._config.title || this._dev?.name || "";
+      return this._openConfirm({ domain: "bambu_lab", service: "skip_objects", data: { device_id: this._dev.id, objects: object }, text: this._t("confirm_skip", { object: label, name }), ok: this._t("skip") });
     }
     if (action === "speed" && entity && el.dataset.option) {
       return this._call("select", "select_option", { entity_id: entity, option: el.dataset.option });
@@ -1115,7 +1141,21 @@ export class PrinterBase extends HTMLElement {
     const kind = this._modelKind(dev);
     if (!kind) return bannerPrinterSvg(phase, pct, this._filament(dev));
     const done = phase === "finished" ? 1 : JOB_PHASES.has(phase) && pct !== null ? pct / 100 : null;
-    return bannerModelSvg(kind, { status: "", light: this._s(dev.e.light)?.state === "on", part: modelPart({ cover: null, done, color: this._filament(dev) }) });
+    return bannerModelSvg(kind, { status: "", light: this._s(dev.e.light)?.state === "on", part: modelPart({ cover: null, done, color: this._filament(dev) }), ...this._modelState(dev) });
+  }
+
+  // What the drawing shows of the printer's state: the part cooling fan's speed, two nozzles and the one in use, the
+  // door and the top cover open.
+  _modelState(dev) {
+    const active = this._s(dev.e.active_nozzle)?.state;
+    return {
+      fan: this._fanPct(dev, "fan_cooling", "fanctl_cooling") ?? 0,
+      // Two nozzles when the printer reports both, one when it reports a single nozzle; else as the model is drawn.
+      dual: dev.e.nozzle_left && dev.e.nozzle_right ? true : dev.e.nozzle ? false : undefined,
+      active: active === "left" || active === "right" ? active : null,
+      door: this._s(dev.e.door)?.state === "on",
+      topCover: this._s(dev.e.top_cover)?.state === "on",
+    };
   }
 
   // The Bambu Lab model the card draws (A1, A1 mini, P1P, P1S, X1, H2D), null for any other printer or with
@@ -1265,10 +1305,13 @@ export class PrinterCard extends PrinterBase {
     if (blocked) parts.push(`<div class="note notice" role="note">${svgIcon(ICONS.info)}<span>${esc(this._t("controls_blocked"))}</span></div>`);
     if (buttons.length || toggles) parts.push(`<div class="controls">${buttons.join("")}${toggles}</div>`);
     parts.push(this._speedControl(dev));
-    if (c.show_temperatures !== false) parts.push(this._temperatures(dev));
+    // One row of tiles: the temperatures (and the plug), then the fans.
+    const tiles = [...(c.show_temperatures !== false ? this._temperatureTiles(dev) : []), ...(c.show_fans !== false ? this._fanTiles(dev) : [])];
+    if (tiles.length) parts.push(`<div class="tiles">${tiles.join("")}</div>`);
     if (c.show_health !== false) parts.push(this._health(dev));
     if (c.show_ams !== false) parts.push(this._ams(dev));
     if (c.show_job !== false) parts.push(this._job(dev, phase));
+    if (c.show_objects !== false) parts.push(this._objects(dev, phase));
     if (c.show_history === true) parts.push(this._history(dev));
     return `<style>${BASE_STYLE}${FULL_STYLE}${this._bannerStyle()}${this._accentStyle(dev)}</style>
       <ha-card>
@@ -1377,27 +1420,29 @@ export class PrinterCard extends PrinterBase {
     const status = JOB_PHASES.has(phase) && pct ? `${pct} %` : this._t(`s_${phase}`);
     const cover = views.print ? this._s(views.print).attributes.entity_picture : null;
     const part = modelPart({ cover, done: this._done(dev, phase, pct), color: this._filament(dev) });
-    const st = modelStageSvg(kind, { status, light: light?.state === "on", camera, part }, ams?.svg, night);
+    const st = modelStageSvg(kind, { status, light: light?.state === "on", camera, part, ...this._modelState(dev) }, ams?.svg, night);
     const r = (v) => Math.round(v * 100) / 100;
     const at = (x, y) => `left:${r(x / 4)}%;top:${r((y * 100) / st.h)}%`;
     const locale = this._locale();
     const [wx, wy, ww, wh] = st.pts.win;
     const out = [];
-    const pill = (key, id, icon, cls, pos, text, sub = "") => {
+    // `prefix`: shown before the value (L / R of a nozzle), left out of the spoken label, which names it already.
+    const pill = (key, id, icon, cls, pos, text, sub = "", prefix = "") => {
       const label = esc(`${this._t(key)} ${text}${sub ? ` ${sub}` : ""}`);
-      out.push(`<button class="mpill ${cls}" style="${pos}" data-entity="${esc(id)}" title="${label}" aria-label="${label}">${svgIcon(icon)}<span>${esc(text)}</span>${sub ? `<small>${esc(sub)}</small>` : ""}</button>`);
+      out.push(`<button class="mpill ${cls}" style="${pos}" data-entity="${esc(id)}" title="${label}" aria-label="${label}">${svgIcon(icon)}<span>${esc(prefix + text)}</span>${sub ? `<small>${esc(sub)}</small>` : ""}</button>`);
     };
     const temp = (cur, target) => {
       const s = this._s(dev.e[cur]);
       if (!s) return null;
       const tv = num(this._s(dev.e[target]));
-      return { key: cur, id: dev.e[cur], text: fmtTemp(s, locale), sub: tv !== null && tv > 0 ? `/ ${fmtTemp(this._s(dev.e[target]), locale)}` : "" };
+      const side = cur === "nozzle_left" ? "L " : cur === "nozzle_right" ? "R " : "";
+      return { key: cur, id: dev.e[cur], side, text: fmtTemp(s, locale), sub: tv !== null && tv > 0 ? `/ ${fmtTemp(this._s(dev.e[target]), locale)}` : "" };
     };
     const nozzles = (dev.e.nozzle ? [["nozzle", "nozzle_target"]] : [["nozzle_left", "nozzle_left_target"], ["nozzle_right", "nozzle_right_target"]]).map(([a, b]) => temp(a, b)).filter(Boolean);
     const bed = temp("bed", "bed_target");
     if (c.show_temperatures !== false) {
       nozzles.forEach((n, i) => {
-        pill(n.key, n.id, ICONS.nozzle_heat, camera ? "r glass" : "", camera ? at(wx + ww - 8, wy + 44 + i * 26) : at(st.pts.head[0] + 6, st.pts.head[1] + i * 26), n.text, n.sub);
+        pill(n.key, n.id, ICONS.nozzle_heat, camera ? "r glass" : "", camera ? at(wx + ww - 8, wy + 44 + i * 26) : at(st.pts.head[0] + 6, st.pts.head[1] + i * 26), n.text, n.sub, n.side);
       });
       if (bed) pill("bed", bed.id, ICONS.bed, camera ? "glass" : "r", camera ? at(wx + 8, wy + wh - 18) : at(st.pts.bed[0] - 6, st.pts.bed[1] + 18), bed.text, bed.sub);
     }
@@ -1464,12 +1509,59 @@ export class PrinterCard extends PrinterBase {
     const slots = unit.trays.slice(0, 4).map((id, i) => {
       const a = this._s(id)?.attributes || {};
       const color = a.empty ? null : filamentColor(a.color);
-      return { color, label: `${letter}${i + 1}`, active: active(id), dark: dark(color) };
+      return { color, colors: this._colors(a), label: `${letter}${i + 1}`, active: active(id), dark: dark(color) };
     });
     const sp = dev.spools[0] && this._s(dev.spools[0]);
     const ext = sp ? { color: sp.attributes?.empty ? null : filamentColor(sp.attributes?.color), active: active(dev.spools[0]) } : null;
     const lite = OPEN_MODELS.has(kind) || /lite/i.test(unit.model || "");
-    return { unit, svg: { lite, slots, ext } };
+    return { unit, svg: { lite, slots, ext, drying: this._s(unit.e.drying)?.state === "on", more: dev.ams.length - 1 } };
+  }
+
+  // The colors of a multi-color filament ("#RRGGBBAA" list), null for a single color.
+  _colors(a) {
+    const list = Array.isArray(a?.cols) ? a.cols.map(filamentColor).filter(Boolean) : [];
+    return list.length > 1 ? list.slice(0, 6) : null;
+  }
+
+  // The printer's fans: their speed, the icon turning faster with it; a press opens the fan (its controls) or its sensor.
+  _fanTiles(dev) {
+    const tiles = FANS.map(([label, sensor, fan]) => {
+      const pct = this._fanPct(dev, sensor, fan);
+      if (pct === null) return "";
+      const on = pct > 0;
+      const spin = on ? `--spin:${Math.round((60 / Math.min(100, pct)) * 100) / 100}s` : "";
+      return this._tile(dev.e[fan] || dev.e[sensor], ICONS.fan, this._t(label), `${Math.round(pct)} %`, `fan${on ? " on" : ""}`, "", spin);
+    });
+    return tiles.filter(Boolean);
+  }
+
+  // A fan's speed in percent: its speed sensor, else its fan entity (off: 0, on: its percentage); null when neither.
+  _fanPct(dev, sensor, fan) {
+    const v = num(this._s(dev.e[sensor]));
+    if (v !== null) return v;
+    const fs = this._s(dev.e[fan]);
+    if (!fs || !["on", "off"].includes(fs.state)) return null;
+    const p = Number(fs.attributes?.percentage);
+    return fs.state === "off" ? 0 : Number.isFinite(p) ? p : 100;
+  }
+
+  // The objects of the print (Bambu Lab): a press skips one, after a confirmation; the skipped ones stay, crossed out.
+  // Shown while a print with two objects or more runs.
+  _objects(dev, phase) {
+    const objs = this._s(dev.e.objects)?.attributes?.objects;
+    if (!JOB_PHASES.has(phase) || !objs || typeof objs !== "object") return "";
+    const entries = Object.entries(objs);
+    if (entries.length < 2) return "";
+    // Only the skipped objects of this plate count (the list may still hold some of an earlier print).
+    const ids = new Set(entries.map(([id]) => String(id)));
+    const skipped = new Set((this._s(dev.e.skipped)?.attributes?.objects || []).map(String).filter((id) => ids.has(id)));
+    const items = entries.map(([id, name]) => {
+      const off = skipped.has(String(id));
+      const label = String(name || id);
+      return `<button class="obj" ${off ? "disabled" : `data-action="skip" data-object="${esc(id)}" data-label="${esc(label)}"`} title="${esc(off ? `${label} · ${this._t("skipped")}` : `${this._t("skip")} ${label}`)}">${svgIcon(ICONS.cube)}<span>${esc(label)}</span></button>`;
+    });
+    const label = `${this._t("objects")} · ${entries.length - skipped.size} / ${entries.length}`;
+    return this._section("objects", ICONS.cube, label, `<div class="objects">${items.join("")}</div>`);
   }
 
   // The speed profile as buttons (Bambu Lab's speed select): a press sets it. Read-only when the printer takes no
@@ -1519,6 +1611,10 @@ export class PrinterCard extends PrinterBase {
     if (valid(hms)) chip(dev.e.hms, hms.state === "on" ? "crit" : "ok", this._t(hms.state === "on" ? "hms_error" : "hms_ok"));
     const fw = this._s(dev.e.firmware);
     if (fw?.state === "on") chip(dev.e.firmware, "warn", this._t("firmware_update"));
+    if (this._s(dev.e.door)?.state === "on") chip(dev.e.door, "warn", this._t("door_open"));
+    if (this._s(dev.e.top_cover)?.state === "on") chip(dev.e.top_cover, "warn", this._t("top_cover_open"));
+    const hours = num(this._s(dev.e.usage_hours));
+    if (hours !== null) chip(dev.e.usage_hours, "idle", this._t("usage_hours", { n: fmtNum(Math.round(hours), this._locale()) }));
     const dbm = num(this._s(dev.e.wifi));
     if (dbm !== null && !this._modelKind(dev)) chip(dev.e.wifi, dbm > -60 ? "ok" : dbm > -70 ? "warn" : "crit", `${this._t("wifi")} ${Math.round(dbm)} dBm`);
     // Online alone says nothing the status does not: the line shows with something more.
@@ -1683,12 +1779,12 @@ export class PrinterCard extends PrinterBase {
     )}</span>${svgIcon(ICONS.chevron_down, "chevron")}</div>${closed ? "" : body}</div>`;
   }
 
-  _tile(id, icon, label, value, cls = "", title = "") {
+  _tile(id, icon, label, value, cls = "", title = "", style = "") {
     const v = title ? `<div class="v ellipsis" title="${esc(title)}">${value}</div>` : `<div class="v">${value}</div>`;
-    return `<div class="tile clickable ${cls}" role="button" tabindex="0" data-entity="${esc(id || "")}"><div class="k">${svgIcon(icon)}<span>${esc(label)}</span></div>${v}</div>`;
+    return `<div class="tile clickable ${cls}"${style ? ` style="${style}"` : ""} role="button" tabindex="0" data-entity="${esc(id || "")}"><div class="k">${svgIcon(icon)}<span>${esc(label)}</span></div>${v}</div>`;
   }
 
-  _temperatures(dev) {
+  _temperatureTiles(dev) {
     const locale = this._locale();
     const tiles = [];
     const nozzles = dev.e.nozzle ? [["nozzle", "nozzle_target", "nozzle"]] : [
@@ -1710,7 +1806,7 @@ export class PrinterCard extends PrinterBase {
     if (w !== null) tiles.push(this._tile(dev.e.power_w, ICONS.flash, this._t("power"), `${esc(fmtNum(w, locale, w < 10 ? 1 : 0))} W`));
     const a = num(this._s(dev.e.current));
     if (a !== null) tiles.push(this._tile(dev.e.current, ICONS.current_ac, this._t("current"), `${esc(fmtNum(a, locale, 2))} A`));
-    return tiles.length ? `<div class="tiles">${tiles.join("")}</div>` : "";
+    return tiles;
   }
 
   // One AMS slot or external spool: the spool drawn in its filament's color, as full as what is left, then the type,
@@ -1725,10 +1821,12 @@ export class PrinterCard extends PrinterBase {
     const level = known ? remain / 100 : 1;
     const color = empty ? null : filamentColor(a.color) || "var(--pc-idle)";
     const clip = `pc-spool-${id.replace(/[^a-z0-9_]/gi, "_")}`;
-    const label = empty ? this._t("empty") : [a.type, valid(s) ? s.state : "", known ? `${Math.round(remain)} %` : ""].filter(Boolean).join(", ");
+    const temps = Number(a.nozzle_temp_min) > 0 && Number(a.nozzle_temp_max) > 0 ? `${a.nozzle_temp_min}–${a.nozzle_temp_max} °C` : "";
+    const k = Number(a.k_value) > 0 ? `K ${Number(a.k_value).toFixed(3)}` : "";
+    const label = empty ? this._t("empty") : [a.type, valid(s) ? s.state : "", known ? `${Math.round(remain)} %` : "", temps, k].filter(Boolean).join(", ");
     const feeding = a.active && this._phase === "printing" ? " feeding" : "";
     return `<div class="slot clickable${empty ? " empty" : ""}${a.active ? " active" : ""}${feeding}" role="button" tabindex="0" data-entity="${esc(id)}" aria-label="${esc(label)}" title="${esc(label)}">
-      ${spoolSvg(color, level, clip)}
+      ${spoolSvg(color, level, clip, empty ? null : this._colors(a))}
       <span class="ftype">${esc(empty ? this._t("empty") : a.type || "—")}</span>
       <span class="fname">${esc(empty ? "" : valid(s) ? s.state : "")}</span>${
         known ? `<span class="fleft${remain <= 10 ? " crit" : remain <= 25 ? " warn" : ""}">${Math.round(remain)} %</span>` : ""
@@ -1741,7 +1839,16 @@ export class PrinterCard extends PrinterBase {
       const hum = num(this._s(u.e.humidity));
       const idx = num(this._s(u.e.humidity_index));
       const temp = this._s(u.e.ams_temp);
+      const drying = this._s(u.e.drying)?.state === "on";
+      const left = hoursOf(this._s(u.e.drying_left));
+      const dryTemp = this._s(u.e.drying_temp);
+      const dry = drying
+        ? `<span class="dry clickable" role="button" tabindex="0" data-entity="${esc(u.e.drying)}">${esc(
+            [this._t("drying"), valid(dryTemp) ? fmtTemp(dryTemp, locale) : "", left !== null ? this._t("drying_left", { time: fmtHours(left, locale) }) : ""].filter(Boolean).join(" · "),
+          )}</span>`
+        : "";
       const meta = [
+        dry,
         hum !== null ? `<span class="hum clickable" role="button" tabindex="0" data-entity="${esc(u.e.humidity)}" title="${esc(this._t("humidity"))}">${svgIcon(ICONS.humidity)}${Math.round(hum)} %</span>` : idx !== null ? `<span class="hum clickable" role="button" tabindex="0" data-entity="${esc(u.e.humidity_index)}" title="${esc(this._t("humidity"))}">${svgIcon(ICONS.humidity)}${Math.round(idx)}/5</span>` : "",
         valid(temp) ? `<span class="hum">${svgIcon(ICONS.thermometer)}${esc(fmtTemp(temp, locale))}</span>` : "",
       ].join("");
@@ -1759,6 +1866,8 @@ export class PrinterCard extends PrinterBase {
     const start = this._s(dev.e.start_time);
     const at = valid(start) ? Date.parse(start.state) : Number.NaN;
     if (Number.isFinite(at) && (JOB_PHASES.has(phase) || phase === "finished")) tiles.push(this._tile(dev.e.start_time, ICONS.start, this._t("started"), esc(fmtClock(at, locale))));
+    const elapsed = hoursOf(this._s(dev.e.elapsed));
+    if (elapsed !== null && (JOB_PHASES.has(phase) || phase === "finished")) tiles.push(this._tile(dev.e.elapsed, ICONS.timer_outline, this._t("elapsed"), esc(fmtHours(elapsed, locale))));
     const weight = num(this._s(dev.e.weight));
     if (weight !== null) tiles.push(this._tile(dev.e.weight, ICONS.weight, this._t("weight"), esc(fmtUnit(weight, "gram", locale, 1))));
     const len = this._s(dev.e.length);
@@ -1774,6 +1883,16 @@ export class PrinterCard extends PrinterBase {
       const text = u === "%" && v !== null ? `${Math.round(v)} %` : u && v !== null ? `${fmtUnit(Math.round(v), "millimeter-per-second", locale)}` : this._fmtState(speed);
       tiles.push(this._tile(dev.e.speed, ICONS.speed, this._t("speed"), esc(u === "mm/s" || u === "%" || !u ? text : `${Math.round(v ?? 0)} ${u}`)));
     }
+    // The nozzle fitted (diameter and type) and the build plate.
+    // On a dual-nozzle printer, the diameter of the nozzle in use.
+    const side = this._s(dev.e.active_nozzle)?.state;
+    const diaId = (side === "left" || side === "right" ? dev.e[`nozzle_diameter_${side}`] : null) || dev.e.nozzle_diameter || dev.e.nozzle_diameter_left;
+    const dia = num(this._s(diaId));
+    const ntype = this._s(dev.e.nozzle_type);
+    const nozzle = [dia !== null ? `${fmtNum(dia, locale, 1)} mm` : "", valid(ntype) && ntype.state !== "unknown" ? this._fmtState(ntype) : ""].filter(Boolean).join(" · ");
+    if (nozzle) tiles.push(this._tile(dev.e.nozzle_type || diaId, ICONS.nozzle, this._t("nozzle"), esc(nozzle), "", nozzle));
+    const plate = this._s(dev.e.bed_type);
+    if (valid(plate)) tiles.push(this._tile(dev.e.bed_type, ICONS.bed, this._t("plate"), esc(this._fmtState(plate)), "", this._fmtState(plate)));
     const material = this._s(dev.e.material);
     if (valid(material)) tiles.push(this._tile(dev.e.material, ICONS.nozzle, this._t("material"), esc(material.state)));
     const file = this._s(dev.e.file);

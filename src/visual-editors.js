@@ -90,6 +90,8 @@ export class PrinterCardEditor extends PrinterEditorBase {
       ["show_job", true],
       ["show_camera", true],
       ["show_speed", true],
+      ["show_fans", true],
+      ["show_objects", true],
       ["show_health", true],
       ["show_history", false],
     ];
