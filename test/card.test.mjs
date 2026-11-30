@@ -343,7 +343,7 @@ test("the editor keeps the YAML minimal", () => {
   ed.hass = makeHass();
   const events = [];
   ed.dispatchEvent = (ev) => events.push(ev);
-  ed._form.listeners["value-changed"]({ stopPropagation() {}, detail: { value: { type: "custom:printer-3d-card", device: "x1c", show_ams: true, show_job: false, title: "", collapsed: ["job", "objects", "history"], printer_picture: "model", show_history: false } } });
+  ed._form.listeners["value-changed"]({ stopPropagation() {}, detail: { value: { type: "custom:printer-3d-card", device: "x1c", show_ams: true, show_job: false, title: "", collapsed: ["job", "objects", "history"], printer_picture: "model", preview_progress: "layer", show_history: false } } });
   assert.deepEqual(plain(events[0].detail.config), { type: "custom:printer-3d-card", device: "x1c", show_job: false });
 });
 
@@ -495,6 +495,48 @@ test("the stage: the preview filled up to the layer printed, the camera at the b
   assert.doesNotMatch(done, /class="level"/);
   // No picture at all: the drawn printer, animated by the phase.
   assert.match(html(newCard({ show_camera: false, show_thumbnail: false, printer_picture: "drawn" })), /class="media art clickable"[^>]*><svg class="printer"/);
+});
+
+test("preview_progress: the preview follows the layer by default, the progress percentage on demand, each falling back on the other", () => {
+  const todo = (config, overrides) => html(newCard({ printer_picture: "drawn", ...config }, makeHass(overrides))).match(/--todo:([\d.]+)%/)[1];
+  // The issue's print (#36): 63 % done at layer 25 of 74 — the layer leaves 66.2 % to print, the progress 37 %.
+  const uneven = { "sensor.x1_carbon_print_progress": { state: "63" }, "sensor.x1_carbon_current_layer": { state: "25" }, "sensor.x1_carbon_total_layer_count": { state: "74" } };
+  assert.equal(todo({}, uneven), "66.2");
+  assert.equal(todo({ preview_progress: "layer" }, uneven), "66.2");
+  assert.equal(todo({ preview_progress: "percent" }, uneven), "37");
+  assert.match(html(newCard({ printer_picture: "drawn", preview_progress: "percent" }, makeHass(uneven))), /Layer 25 \/ 74/);
+  // No total of layers: the progress, in either mode.
+  const noTotal = { ...uneven, "sensor.x1_carbon_total_layer_count": { state: "0" } };
+  assert.equal(todo({}, noTotal), "37");
+  assert.equal(todo({ preview_progress: "layer" }, noTotal), "37");
+  // No layer: the progress; no progress: the layer, in either mode.
+  assert.equal(todo({}, { ...uneven, "sensor.x1_carbon_current_layer": { state: "unknown" } }), "37");
+  const noPct = { ...uneven, "sensor.x1_carbon_print_progress": { state: "unknown" } };
+  assert.equal(todo({ preview_progress: "percent" }, noPct), "66.2");
+  assert.equal(todo({}, noPct), "66.2");
+  // The drawn model too: at 90 %, the A1's preview cut higher than at layer 96 of 152.
+  const cut = (config) =>
+    Number(html(newCard({ device: "Bambu A1", ...config }, makeHass({ "sensor.bambu_a1_print_progress": { state: "90" } }))).match(/<clipPath id="pcm-cut"><rect x="0" y="([\d.]+)"/)[1]);
+  assert.ok(cut({ preview_progress: "percent" }) < cut({}), "90 % fills higher than 96 / 152");
+});
+
+test("preview_progress: the banner's printed block follows the same measure as the stage", () => {
+  // The top of the block drawn on the banner's bench (smaller: higher).
+  const top = (config, overrides) => {
+    const scene = html(newCard({ device: "Bambu A1", ...config }, makeHass(overrides))).match(/<svg class="scene"[\s\S]*?<\/svg>/)[0];
+    return Number(scene.match(/<g class="mblock"><path d="M[\d.]+ ([\d.]+)/)[1]);
+  };
+  const a1 = (pct, layer, total) => ({
+    "sensor.bambu_a1_print_progress": { state: pct },
+    "sensor.bambu_a1_current_layer": { state: layer },
+    "sensor.bambu_a1_total_layer_count": { state: total },
+  });
+  // By layer (default): the progress does not move the block, the layer does.
+  assert.equal(top({}, a1("63", "25", "74")), top({}, a1("10", "25", "74")));
+  assert.ok(top({}, a1("63", "50", "74")) < top({}, a1("63", "25", "74")), "layer 50 higher than layer 25");
+  // By progress: the layer does not move the block, the progress does.
+  assert.equal(top({ preview_progress: "percent" }, a1("63", "25", "74")), top({ preview_progress: "percent" }, a1("63", "60", "74")));
+  assert.ok(top({ preview_progress: "percent" }, a1("63", "25", "74")) < top({}, a1("63", "25", "74")), "63 % higher than layer 25 / 74");
 });
 
 test("the live view is Home Assistant's camera player, kept in the light DOM and stopped once off the page", () => {
