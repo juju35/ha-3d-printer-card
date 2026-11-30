@@ -1353,7 +1353,7 @@ export class PrinterCard extends PrinterBase {
     const n = num(this._s(dev.e.layer));
     const total = num(this._s(dev.e.total_layers));
     const byLayer = n !== null && total ? clamp(n / total, 0, 1) : null;
-    const byPct = pct === null || pct === undefined ? null : clamp(pct / 100, 0, 1);
+    const byPct = pct === null ? null : pct / 100; // _progress: 0 to 100 already, null when unknown.
     return this._config.preview_progress === "percent" ? (byPct ?? byLayer) : (byLayer ?? byPct);
   }
 
