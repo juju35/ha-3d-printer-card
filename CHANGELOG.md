@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.6.1 - 2026-11-30
+
+### Fixes
+- Clock times (« Ends … », the start time tile) follow Home Assistant's profile: 12 or 24 h as its time format says, and the server's time zone when it is chosen there; « today » (no weekday) is the day in that zone
+
+### Maintenance
+- Tests run on a clock frozen at the mock data's moment, so the remaining time, « Finished … ago » and the 24 h history are actually checked
+
 ## 1.6.0 - 2026-11-30
 
 ### Features

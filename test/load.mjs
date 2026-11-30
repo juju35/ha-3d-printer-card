@@ -2,6 +2,7 @@
 // minimal DOM stand-ins and returns the names the tests need. No dependency, no browser.
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
+import { NOW } from "../scripts/mock-states.mjs";
 import { source } from "./source.mjs";
 
 
@@ -75,8 +76,22 @@ export const load = () => {
       this.detail = init.detail;
     }
   }
+  // The card's clock, frozen at NOW like the screenshot harness's page clock (the mock times are relative to it), so a
+  // test checks the same times whatever the day it runs; a test may move it (clock.now).
+  const clock = { now: NOW };
+  const FrozenDate = class extends Date {
+    constructor(...a) {
+      if (a.length) super(...a);
+      else super(clock.now);
+    }
+    static now() {
+      return clock.now;
+    }
+  };
   const sandbox = {
     HTMLElement,
+    Date: FrozenDate,
+    clock,
     CustomEvent,
     Intl,
     console: { info() {}, warn() {} },
@@ -111,10 +126,10 @@ export const load = () => {
   vm.createContext(sandbox);
   return vm.runInContext(
     `${source}
-    ({ fmtHours, hoursOf, esc, resolve, isNight, findPrinter, phaseOf, lang, intlLocale, filamentColor, fmtTemp, printerSvg, bambuModel, STRINGS, LANGUAGES, BRANDS, PHASES,
+    ({ fmtHours, fmtClock, ago, hoursOf, esc, resolve, isNight, findPrinter, phaseOf, lang, intlLocale, filamentColor, fmtTemp, printerSvg, bambuModel, STRINGS, LANGUAGES, BRANDS, PHASES,
        PrinterCard: customElements.get("printer-3d-card"), PrinterMiniCard: customElements.get("printer-3d-mini-card"),
        PrinterCardEditor: customElements.get("printer-3d-card-editor"),
-       PrinterMiniCardEditor: customElements.get("printer-3d-mini-card-editor"), window, document })`,
+       PrinterMiniCardEditor: customElements.get("printer-3d-mini-card-editor"), window, document, clock })`,
     sandbox,
     // Named after the source, so that node --experimental-test-coverage reports it.
     { filename: fileURLToPath(new URL("../src/index.js", import.meta.url)) },

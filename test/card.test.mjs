@@ -98,8 +98,10 @@ test("the full card shows progress, remaining time, layers, temperatures and fil
 test("OctoPrint's remaining time comes from its estimated finish time", () => {
   const card = newCard({ device: "Workshop printer" });
   const { hours } = card._times(card._dev);
-  const expected = (Date.parse(states["sensor.octoprint_estimated_finish_time"].state) - Date.now()) / 3600e3;
-  assert.ok(Math.abs(hours - Math.max(0, expected)) < 0.01);
+  // The card's clock is frozen at NOW (test/load.mjs); the finish time is 38 minutes later.
+  const expected = (Date.parse(states["sensor.octoprint_estimated_finish_time"].state) - NOW) / 3600e3;
+  assert.ok(Math.abs(expected - 38 / 60) < 1e-9);
+  assert.ok(Math.abs(hours - expected) < 0.01, `${hours} h left`);
   assert.match(html(card), /72<small>%<\/small>/, "72.4 % shows as 72 %");
 });
 
@@ -134,6 +136,50 @@ test("confirming stop presses the stop button once; other clicks wait while the 
   assert.doesNotMatch(html(card), /dialog-open/);
 });
 
+// Times are shown as Home Assistant's profile asks: 12 or 24 h (hass.locale.time_format) and in the browser's or the
+// server's time zone (hass.locale.time_zone, hass.config.time_zone). Every expectation holds whatever the TZ of the run.
+const tzHass = (locale, timeZone = "UTC") => ({ ...makeHass(), locale: { language: "en", ...locale }, config: { time_zone: timeZone } });
+
+test("clock times follow Home Assistant's 12 / 24 h setting", () => {
+  const server = { time_zone: "server" };
+  const at = NOW + 83 * 60e3; // 14:28 UTC, 16:28 in Paris
+  assert.equal(pc.fmtClock(at, "en", tzHass({ ...server, time_format: "24" }, "Europe/Paris")), "16:28");
+  assert.equal(pc.fmtClock(at, "en", tzHass({ ...server, time_format: "12" }, "Europe/Paris")), "04:28 PM");
+  // "language": the language's habit; midnight in 24 h is 00, not 24.
+  assert.equal(pc.fmtClock(at, "en", tzHass({ ...server, time_format: "language" })), "02:28 PM");
+  assert.equal(pc.fmtClock(at, "fr", tzHass({ ...server, time_format: "language" })), "14:28");
+  assert.equal(pc.fmtClock(at, "en", tzHass({ ...server, time_format: "24" }, "Asia/Kolkata")), "19:58");
+  assert.equal(pc.fmtClock(Date.parse("2026-06-12T00:30:00Z"), "en", tzHass({ ...server, time_format: "24" })), "00:30");
+  // "system": the browser's habit, as Intl tells it.
+  const sys = new Intl.DateTimeFormat(undefined, { hour: "numeric" }).resolvedOptions().hour12;
+  assert.equal(pc.fmtClock(at, "en", tzHass({ ...server, time_format: "system" })), sys ? "02:28 PM" : "14:28");
+  // In the card: the estimated end of the X1 Carbon's print.
+  assert.match(html(newCard({}, tzHass({ ...server, time_format: "24" }, "Europe/Paris"))), /Ends 16:28/);
+  assert.match(html(newCard({}, tzHass({ ...server, time_format: "12" }, "Europe/Paris"))), /Ends 04:28 PM/);
+});
+
+test("clock times follow Home Assistant's time zone setting, the weekday too", () => {
+  const h24 = { time_format: "24" };
+  // Server zone: the server's clock, and "today" is the server's day.
+  const server = (tz) => tzHass({ ...h24, time_zone: "server" }, tz);
+  assert.equal(pc.fmtClock(NOW + 12 * 3600e3, "en", server("Europe/Paris")), "Sat 03:05");
+  assert.equal(pc.fmtClock(NOW + 12 * 3600e3, "en", server("Pacific/Honolulu")), "15:05");
+  assert.equal(pc.fmtClock(NOW - 4 * 3600e3, "en", server("Pacific/Honolulu")), "Thu 23:05");
+  // Kiritimati (UTC+14): NOW is already Saturday 03:05 there.
+  assert.equal(pc.fmtClock(NOW - 4 * 3600e3, "en", server("Pacific/Kiritimati")), "Fri 23:05");
+  assert.equal(pc.fmtClock(NOW + 12 * 3600e3, "en", server("Pacific/Kiritimati")), "15:05");
+  // Local zone (the default, or a server zone unknown to Intl): the browser's clock and day, whatever the server's.
+  const local = (ms) => {
+    const today = new Date(NOW).toDateString() === new Date(ms).toDateString();
+    return new Intl.DateTimeFormat("en", { ...(today ? {} : { weekday: "short" }), hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(ms);
+  };
+  for (const ms of [NOW, NOW + 12 * 3600e3, NOW - 4 * 3600e3, NOW + 11 * 3600e3]) {
+    assert.equal(pc.fmtClock(ms, "en", tzHass({ ...h24, time_zone: "local" }, "Asia/Tokyo")), local(ms));
+    assert.equal(pc.fmtClock(ms, "en", tzHass(h24, "Asia/Tokyo")), local(ms));
+    assert.equal(pc.fmtClock(ms, "en", tzHass({ ...h24, time_zone: "server" }, "Not/AZone")), local(ms));
+  }
+});
+
 test("the buttons follow the phase: Pause while printing, Resume while paused, none when idle", () => {
   assert.match(html(newCard()), /data-cmd="pause"/);
   const p = html(newCard({}, makeHass(paused)));
@@ -142,7 +188,7 @@ test("the buttons follow the phase: Pause while printing, Resume while paused, n
   assert.match(p, /anim-paused/);
   const f = html(newCard({}, makeHass(finished)));
   assert.doesNotMatch(f, /data-cmd=/);
-  assert.match(f, /Finished [^<]*ago/);
+  assert.match(f, /Finished 25 minutes ago/);
   assert.match(f, /ph-finished/);
   assert.match(html(newCard({ show_controls: false })), /^(?![\s\S]*data-cmd=)/);
 });
@@ -763,6 +809,14 @@ test("the 24 h history: folded by default, fetched once unfolded, drawn from Hom
   const h = html(card);
   assert.match(h, /<div class="hist clickable"[^>]*data-entity="sensor.a1_plug_power"/);
   assert.match(h, /<polyline points="/);
+  // The mock history covers the 24 h before NOW: the lines follow the print (heat-up, print, cool-down), not flat.
+  const ys = (pts) => new Set(pts.trim().split(" ").map((p) => p.split(",")[1]));
+  const polylines = [...h.matchAll(/<polyline points="([^"]+)"/g)].map((m) => m[1]);
+  assert.equal(polylines.length, 3);
+  for (const pts of polylines) {
+    assert.equal(pts.trim().split(" ").length, 48, "48 half-hour steps over the 24 h");
+    assert.ok(ys(pts).size > 1, `not flat: ${pts.slice(0, 60)}…`);
+  }
   assert.match(h, /Nozzle 220°C/);
   card.hass = { ...hass, states: { ...hass.states } };
   assert.equal(calls.length, 1, "kept for 5 minutes");
@@ -775,6 +829,26 @@ test("the 24 h history: folded by default, fetched once unfolded, drawn from Hom
   await new Promise((r) => setTimeout(r, 0));
   assert.match(html(failing), /No history/);
   assert.doesNotMatch(html(failing), /Loading…/);
+});
+
+test("the 24 h history covers the 24 h before now: earlier values carry in, later ones are left out", async () => {
+  const hass = makeHass();
+  const lu = (minutes) => (NOW + minutes * 60e3) / 1000;
+  // Power known only from 2 h ago (50 W), plus a point after now that must not be drawn nor scale the chart.
+  hass.callWS = () => Promise.resolve({ "sensor.a1_plug_power": [{ s: "50", lu: lu(-120) }, { s: "999", lu: lu(60) }] });
+  const card = newCard({ device: "Bambu A1", show_history: true, collapsed: [], power_entity: "switch.a1_plug" }, hass);
+  await new Promise((r) => setTimeout(r, 0));
+  const pts = html(card).match(/<polyline points="([^"]+)"/)[1].trim().split(" ");
+  // Steps end every half hour up to now: the last 5 (from 2 h ago) carry 50 W, at the top of a 0–50 scale.
+  assert.deepEqual(pts, ["274.5,4", "280.9,4", "287.2,4", "293.6,4", "300,4"]);
+  // A value from before the window is the one known at its start: the line spans the whole 24 h.
+  hass.callWS = () => Promise.resolve({ "sensor.a1_plug_power": [{ s: "10", lu: lu(-25 * 60) }, { s: "50", lu: lu(-120) }] });
+  const full = newCard({ device: "Bambu A1", show_history: true, collapsed: [], power_entity: "switch.a1_plug" }, hass);
+  await new Promise((r) => setTimeout(r, 0));
+  const all = html(full).match(/<polyline points="([^"]+)"/)[1].trim().split(" ");
+  assert.equal(all.length, 48);
+  assert.equal(all[0], "0,34.4");
+  assert.equal(all.at(-1), "300,4");
 });
 
 test("the editor offers to fold the history only when it is shown", () => {
