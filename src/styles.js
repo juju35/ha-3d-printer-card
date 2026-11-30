@@ -1345,14 +1345,16 @@ export class PrinterCard extends PrinterBase {
     return views[v] ? v : null;
   }
 
-  // How much of the print is done, 0 to 1, to fill its preview: by layer, else by progress. Nothing outside a job.
+  // How much of the print is done, 0 to 1, to fill its preview: by layer, else by progress (`preview_progress:
+  // percent`: by progress, else by layer). Nothing outside a job.
   _done(dev, phase, pct) {
     if (phase === "finished") return 1;
     if (!JOB_PHASES.has(phase)) return null;
     const n = num(this._s(dev.e.layer));
     const total = num(this._s(dev.e.total_layers));
-    if (n !== null && total) return clamp(n / total, 0, 1);
-    return pct === null ? null : pct / 100;
+    const byLayer = n !== null && total ? clamp(n / total, 0, 1) : null;
+    const byPct = pct === null || pct === undefined ? null : clamp(pct / 100, 0, 1);
+    return this._config.preview_progress === "percent" ? (byPct ?? byLayer) : (byLayer ?? byPct);
   }
 
   _media(dev, phase, pct) {

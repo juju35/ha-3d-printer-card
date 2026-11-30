@@ -152,6 +152,7 @@ show_history: true
 printer_picture: model
 media_view: print
 camera_view: live
+preview_progress: layer
 collapsed:
   - job
   - objects
@@ -189,7 +190,7 @@ language: fr
 | `show_controls` | both | `true` | Pause / resume / stop buttons while a print is under way, each asking for a confirmation |
 | `show_light` | both | `true` | Light button (the printer's light, or `light_entity`) |
 | `zoom` | mini | `true` | Detail button at the top right of the mini card: it shows the full card's content (with the same options, so `show_ams`, `collapsed`, `camera_entity`… can be set on the mini card too, in its visual editor as well) and switches back to the compact view; a click outside the card also brings the compact view back. `false` removes the button |
-| `show_thumbnail` | both | `true` | The print's preview on the stage (cover image or job preview), filling up layer by layer |
+| `show_thumbnail` | both | `true` | The print's preview on the stage (cover image or job preview), filling up as the print goes (see `preview_progress`) |
 | `show_temperatures` | both | `true` | Nozzle, bed and chamber temperatures |
 | `show_ams` | both | `true` | Filaments of the Bambu Lab AMS units and external spool |
 | `show_job` | both | `true` | Print job details: start time, weight, filament length, speed, material, file |
@@ -201,6 +202,7 @@ language: fr
 | `show_camera` | both | `true` | The camera on the stage (click it, or its corner button, to open it full size) |
 | `media_view` | both | `print` | Picture the stage shows first: `print` (the preview) or `camera`. Once switched with the corner button, the choice is kept per printer in the browser. The other one shows when the first has no picture |
 | `camera_view` | both | `live` | `live`: the camera streams through Home Assistant's player (its snapshot, refreshed every 10 s, until the player is loaded); `auto`: the camera's snapshot, refreshed every 10 s |
+| `preview_progress` | both | `layer` | How far the print's preview (its colored part and level line, on the plain stage and on the drawn Bambu Lab model) is filled while printing: `layer` follows the current layer out of the total, `percent` follows the progress percentage, like the progress bar (useful when the layers are uneven, e.g. a wide base and a thin top). Either falls back on the other when its sensor is missing; « Layer 25 / 74 » still shows the actual layer |
 | `collapsed` | both | `[job, objects, history]` | Sections folded by default, among `ams`, `job`, `objects` and `history` (the former `camera` is ignored; `[]` to unfold everything). Click a section title (or Tab to it and press Enter or Space) to fold or unfold it; a click anywhere else folds them back |
 | `camera_entity` | both | — | Camera or image entity to show instead of the integration's camera |
 | `light_entity` | both | — | Light or switch entity for the light button |

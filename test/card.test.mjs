@@ -343,7 +343,7 @@ test("the editor keeps the YAML minimal", () => {
   ed.hass = makeHass();
   const events = [];
   ed.dispatchEvent = (ev) => events.push(ev);
-  ed._form.listeners["value-changed"]({ stopPropagation() {}, detail: { value: { type: "custom:printer-3d-card", device: "x1c", show_ams: true, show_job: false, title: "", collapsed: ["job", "objects", "history"], printer_picture: "model", show_history: false } } });
+  ed._form.listeners["value-changed"]({ stopPropagation() {}, detail: { value: { type: "custom:printer-3d-card", device: "x1c", show_ams: true, show_job: false, title: "", collapsed: ["job", "objects", "history"], printer_picture: "model", preview_progress: "layer", show_history: false } } });
   assert.deepEqual(plain(events[0].detail.config), { type: "custom:printer-3d-card", device: "x1c", show_job: false });
 });
 
@@ -495,6 +495,22 @@ test("the stage: the preview filled up to the layer printed, the camera at the b
   assert.doesNotMatch(done, /class="level"/);
   // No picture at all: the drawn printer, animated by the phase.
   assert.match(html(newCard({ show_camera: false, show_thumbnail: false, printer_picture: "drawn" })), /class="media art clickable"[^>]*><svg class="printer"/);
+});
+
+test("preview_progress: the preview follows the layer by default, the progress percentage on demand, each falling back on the other", () => {
+  const todo = (config, overrides) => html(newCard({ printer_picture: "drawn", ...config }, makeHass(overrides))).match(/--todo:([\d.]+)%/)[1];
+  // Layer 112 of 238 by default; 47 % with `percent`, the layer line unchanged.
+  assert.equal(todo({}), "52.9");
+  assert.equal(todo({ preview_progress: "layer" }), "52.9");
+  assert.equal(todo({ preview_progress: "percent" }), "53");
+  assert.match(html(newCard({ printer_picture: "drawn", preview_progress: "percent" })), /Layer 112 \/ 238/);
+  // No progress: the layer; no layer: the progress.
+  assert.equal(todo({ preview_progress: "percent" }, { "sensor.x1_carbon_print_progress": { state: "unknown" } }), "52.9");
+  assert.equal(todo({}, { "sensor.x1_carbon_current_layer": { state: "unknown" } }), "53");
+  // The drawn model too: at 90 %, the A1's preview cut higher than at layer 96 of 152.
+  const cut = (config) =>
+    Number(html(newCard({ device: "Bambu A1", ...config }, makeHass({ "sensor.bambu_a1_print_progress": { state: "90" } }))).match(/<clipPath id="pcm-cut"><rect x="0" y="([\d.]+)"/)[1]);
+  assert.ok(cut({ preview_progress: "percent" }) < cut({}), "90 % fills higher than 96 / 152");
 });
 
 test("the live view is Home Assistant's camera player, kept in the light DOM and stopped once off the page", () => {

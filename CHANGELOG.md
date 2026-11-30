@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.6.0 - 2026-11-30
+
+### Features
+- The print's preview can follow the progress percentage (#36): new option `preview_progress` (`layer`, the default, or `percent`), in the visual editor of both cards, so the preview's colored part and level line match the progress bar when the layers are uneven; « Layer n / total » still shows the actual layer. Either falls back on the other when its sensor is missing. Works with every supported integration, on the plain stage and the drawn Bambu Lab model
+
 ## 1.5.0 - 2026-11-29
 
 ### Features
