@@ -499,14 +499,21 @@ test("the stage: the preview filled up to the layer printed, the camera at the b
 
 test("preview_progress: the preview follows the layer by default, the progress percentage on demand, each falling back on the other", () => {
   const todo = (config, overrides) => html(newCard({ printer_picture: "drawn", ...config }, makeHass(overrides))).match(/--todo:([\d.]+)%/)[1];
-  // Layer 112 of 238 by default; 47 % with `percent`, the layer line unchanged.
-  assert.equal(todo({}), "52.9");
-  assert.equal(todo({ preview_progress: "layer" }), "52.9");
-  assert.equal(todo({ preview_progress: "percent" }), "53");
-  assert.match(html(newCard({ printer_picture: "drawn", preview_progress: "percent" })), /Layer 112 \/ 238/);
-  // No progress: the layer; no layer: the progress.
-  assert.equal(todo({ preview_progress: "percent" }, { "sensor.x1_carbon_print_progress": { state: "unknown" } }), "52.9");
-  assert.equal(todo({}, { "sensor.x1_carbon_current_layer": { state: "unknown" } }), "53");
+  // The issue's print (#36): 63 % done at layer 25 of 74 — the layer leaves 66.2 % to print, the progress 37 %.
+  const uneven = { "sensor.x1_carbon_print_progress": { state: "63" }, "sensor.x1_carbon_current_layer": { state: "25" }, "sensor.x1_carbon_total_layer_count": { state: "74" } };
+  assert.equal(todo({}, uneven), "66.2");
+  assert.equal(todo({ preview_progress: "layer" }, uneven), "66.2");
+  assert.equal(todo({ preview_progress: "percent" }, uneven), "37");
+  assert.match(html(newCard({ printer_picture: "drawn", preview_progress: "percent" }, makeHass(uneven))), /Layer 25 \/ 74/);
+  // No total of layers: the progress, in either mode.
+  const noTotal = { ...uneven, "sensor.x1_carbon_total_layer_count": { state: "0" } };
+  assert.equal(todo({}, noTotal), "37");
+  assert.equal(todo({ preview_progress: "layer" }, noTotal), "37");
+  // No layer: the progress; no progress: the layer, in either mode.
+  assert.equal(todo({}, { ...uneven, "sensor.x1_carbon_current_layer": { state: "unknown" } }), "37");
+  const noPct = { ...uneven, "sensor.x1_carbon_print_progress": { state: "unknown" } };
+  assert.equal(todo({ preview_progress: "percent" }, noPct), "66.2");
+  assert.equal(todo({}, noPct), "66.2");
   // The drawn model too: at 90 %, the A1's preview cut higher than at layer 96 of 152.
   const cut = (config) =>
     Number(html(newCard({ device: "Bambu A1", ...config }, makeHass({ "sensor.bambu_a1_print_progress": { state: "90" } }))).match(/<clipPath id="pcm-cut"><rect x="0" y="([\d.]+)"/)[1]);
