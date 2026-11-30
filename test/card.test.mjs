@@ -520,6 +520,25 @@ test("preview_progress: the preview follows the layer by default, the progress p
   assert.ok(cut({ preview_progress: "percent" }) < cut({}), "90 % fills higher than 96 / 152");
 });
 
+test("preview_progress: the banner's printed block follows the same measure as the stage", () => {
+  // The top of the block drawn on the banner's bench (smaller: higher).
+  const top = (config, overrides) => {
+    const scene = html(newCard({ device: "Bambu A1", ...config }, makeHass(overrides))).match(/<svg class="scene"[\s\S]*?<\/svg>/)[0];
+    return Number(scene.match(/<g class="mblock"><path d="M[\d.]+ ([\d.]+)/)[1]);
+  };
+  const a1 = (pct, layer, total) => ({
+    "sensor.bambu_a1_print_progress": { state: pct },
+    "sensor.bambu_a1_current_layer": { state: layer },
+    "sensor.bambu_a1_total_layer_count": { state: total },
+  });
+  // By layer (default): the progress does not move the block, the layer does.
+  assert.equal(top({}, a1("63", "25", "74")), top({}, a1("10", "25", "74")));
+  assert.ok(top({}, a1("63", "50", "74")) < top({}, a1("63", "25", "74")), "layer 50 higher than layer 25");
+  // By progress: the layer does not move the block, the progress does.
+  assert.equal(top({ preview_progress: "percent" }, a1("63", "25", "74")), top({ preview_progress: "percent" }, a1("63", "60", "74")));
+  assert.ok(top({ preview_progress: "percent" }, a1("63", "25", "74")) < top({}, a1("63", "25", "74")), "63 % higher than layer 25 / 74");
+});
+
 test("the live view is Home Assistant's camera player, kept in the light DOM and stopped once off the page", () => {
   const added = [];
   class Stream {

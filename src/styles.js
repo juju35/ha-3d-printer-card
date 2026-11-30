@@ -1140,8 +1140,8 @@ export class PrinterBase extends HTMLElement {
   _bannerPrinter(dev, phase, pct) {
     const kind = this._modelKind(dev);
     if (!kind) return bannerPrinterSvg(phase, pct, this._filament(dev));
-    const done = phase === "finished" ? 1 : JOB_PHASES.has(phase) && pct !== null ? pct / 100 : null;
-    return bannerModelSvg(kind, { status: "", light: this._s(dev.e.light)?.state === "on", part: modelPart({ cover: null, done, color: this._filament(dev) }), ...this._modelState(dev) });
+    // Filled as the stage's drawing (`preview_progress`), so that both show the same print.
+    return bannerModelSvg(kind, { status: "", light: this._s(dev.e.light)?.state === "on", part: modelPart({ cover: null, done: this._done(dev, phase, pct), color: this._filament(dev) }), ...this._modelState(dev) });
   }
 
   // What the drawing shows of the printer's state: the part cooling fan's speed, two nozzles and the one in use, the
