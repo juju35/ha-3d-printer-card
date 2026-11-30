@@ -1248,7 +1248,7 @@ export class PrinterBase extends HTMLElement {
     if (JOB_PHASES.has(phase)) {
       const { hours, end } = this._times(dev);
       if (hours === null && end === null) return "";
-      const ends = end !== null ? esc(this._t("ends", { time: fmtClock(end, locale) })) : "";
+      const ends = end !== null ? esc(this._t("ends", { time: fmtClock(end, locale, this._hass) })) : "";
       if (split) {
         return `${hours !== null ? `<div class="remain">${esc(fmtHours(hours, locale))}</div>` : ""}${ends ? `<div class="line">${svgIcon(ICONS.clock)}<span>${ends}</span></div>` : ""}`;
       }
@@ -1867,7 +1867,7 @@ export class PrinterCard extends PrinterBase {
     const tiles = [];
     const start = this._s(dev.e.start_time);
     const at = valid(start) ? Date.parse(start.state) : Number.NaN;
-    if (Number.isFinite(at) && (JOB_PHASES.has(phase) || phase === "finished")) tiles.push(this._tile(dev.e.start_time, ICONS.start, this._t("started"), esc(fmtClock(at, locale))));
+    if (Number.isFinite(at) && (JOB_PHASES.has(phase) || phase === "finished")) tiles.push(this._tile(dev.e.start_time, ICONS.start, this._t("started"), esc(fmtClock(at, locale, this._hass))));
     const elapsed = hoursOf(this._s(dev.e.elapsed));
     if (elapsed !== null && (JOB_PHASES.has(phase) || phase === "finished")) tiles.push(this._tile(dev.e.elapsed, ICONS.timer_outline, this._t("elapsed"), esc(fmtHours(elapsed, locale))));
     const weight = num(this._s(dev.e.weight));

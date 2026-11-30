@@ -73,13 +73,41 @@ export const ago = (locale, ms) => {
 };
 
 export const DTF = {};
-// Clock time of a moment, with the weekday when it is not today.
-export const fmtClock = (ms, locale) => {
-  const d = new Date(ms);
-  const today = new Date().toDateString() === d.toDateString();
-  const key = `${locale}|${today}`;
-  DTF[key] ??= new Intl.DateTimeFormat(locale, today ? { hour: "2-digit", minute: "2-digit" } : { weekday: "short", hour: "2-digit", minute: "2-digit" });
-  return DTF[key].format(d);
+const dtf = (locale, opts) => {
+  const key = `${locale}|${JSON.stringify(opts)}`;
+  return (DTF[key] ??= new Intl.DateTimeFormat(locale, opts));
+};
+// 12 h clock or not, as Home Assistant's profile says (hass.locale.time_format): "12" / "24", the browser's own habit
+// ("system"), else the language's (undefined: the locale decides).
+const hour12Of = (hass) => {
+  const f = hass?.locale?.time_format;
+  if (f === "12") return true;
+  if (f === "24") return false;
+  if (f === "system") return new Intl.DateTimeFormat(undefined, { hour: "numeric" }).resolvedOptions().hour12;
+  return undefined;
+};
+// The time zone times are shown in: the server's when the profile asks for it (hass.locale.time_zone), else the browser's.
+const timeZoneOf = (hass) => {
+  const tz = hass?.locale?.time_zone === "server" ? hass?.config?.time_zone : undefined;
+  if (!tz) return undefined;
+  try {
+    dtf("en", { timeZone: tz });
+    return tz;
+  } catch {
+    return undefined;
+  }
+};
+// Clock time of a moment, with the weekday when it is not today (today in the zone it is shown in).
+export const fmtClock = (ms, locale, hass) => {
+  const timeZone = timeZoneOf(hass);
+  const hour12 = hour12Of(hass);
+  const day = dtf("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" });
+  const today = day.format(Date.now()) === day.format(ms);
+  const opts = { ...(today ? {} : { weekday: "short" }), hour: "2-digit", minute: "2-digit" };
+  // hourCycle rather than hour12, as Home Assistant does: hour12: false may show midnight as 24:00.
+  if (hour12 !== undefined) opts.hourCycle = hour12 ? "h12" : "h23";
+  if (timeZone) opts.timeZone = timeZone;
+  return dtf(locale, opts).format(ms);
 };
 
 // Temperature value, rounded, in the unit of its sensor.
