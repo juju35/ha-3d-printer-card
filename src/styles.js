@@ -69,16 +69,20 @@ export const BASE_STYLE = `
   .alert-line { display: flex; align-items: center; gap: 6px; font-size: 13px; color: color-mix(in srgb, var(--pc-crit) 50%, var(--primary-text-color)); }
   .alert-line .icon { width: 16px; height: 16px; color: var(--pc-crit); }
   .alert-line span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  /* Buttons are never filled: a smoked-glass background, the accent color for the main or active one. */
-  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: none; cursor: pointer; font: inherit; font-size: 13px;
-         font-weight: 500; padding: 6px 12px; border-radius: 18px; background: var(--secondary-background-color, rgba(127,127,127,.12));
+  /* No filled button (ha-* charter): an outline on a see-through face, the accent color for the main or active one; the
+     padding is 1 px less than before the outline, so the buttons keep their size. */
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; font: inherit; font-size: 13px;
+         font-weight: 500; padding: 5px 11px; border-radius: 18px; box-sizing: border-box; background: transparent;
+         border: 1px solid color-mix(in srgb, var(--primary-text-color, #212121) 18%, transparent);
          color: var(--primary-text-color); min-width: 0; }
   .btn span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .btn:not(:disabled):hover { background: color-mix(in srgb, var(--pc-accent) 12%, var(--secondary-background-color, rgba(127,127,127,.12))); }
-  .btn.primary, .btn.on { background: color-mix(in srgb, var(--pc-accent) 16%, transparent); color: var(--pc-accent-text); }
+  .btn:not(:disabled):hover { background: color-mix(in srgb, var(--pc-accent) 8%, transparent); border-color: color-mix(in srgb, var(--pc-accent) 40%, transparent); }
+  .btn.primary, .btn.on { border-color: color-mix(in srgb, var(--pc-accent) 60%, transparent); color: var(--pc-accent-text); }
   .btn.primary .icon, .btn.on .icon { color: var(--pc-accent); }
-  .btn.primary:not(:disabled):hover, .btn.on:not(:disabled):hover { background: color-mix(in srgb, var(--pc-accent) 24%, transparent); }
   .btn.danger .icon { color: var(--pc-crit); }
+  /* A destructive confirmation (stop, power off, skip): the outline and text in red, as in the other ha-* cards. */
+  .modal .btn.danger { border-color: color-mix(in srgb, var(--pc-crit) 60%, transparent); color: color-mix(in srgb, var(--pc-crit) 40%, var(--primary-text-color, #212121)); }
+  .modal .btn.danger:not(:disabled):hover { background: color-mix(in srgb, var(--pc-crit) 8%, transparent); border-color: color-mix(in srgb, var(--pc-crit) 60%, transparent); }
   .btn .icon { width: 18px; height: 18px; }
   .btn:disabled { opacity: .45; cursor: default; }
   .btn:focus-visible { outline: 2px solid var(--primary-color, var(--pc-accent)); outline-offset: 2px; }
@@ -342,7 +346,7 @@ export const FULL_STYLE = `
   .speed { display: flex; gap: 3px; padding: 3px; border-radius: 18px; background: var(--secondary-background-color, rgba(127,127,127,.08)); }
   .sopt { all: unset; box-sizing: border-box; flex: 1 1 0; min-width: 0; text-align: center; padding: 6px 4px; border-radius: 15px; font-size: 12px; font-weight: 500;
           color: var(--secondary-text-color); cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .sopt.on { color: var(--pc-accent-text); background: color-mix(in srgb, var(--pc-accent) 16%, transparent); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--pc-accent) 50%, transparent); }
+  .sopt.on { color: var(--pc-accent-text); background: transparent; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pc-accent) 60%, transparent); }
   .sopt:hover:not([disabled]):not(.on) { color: var(--primary-text-color); }
   .sopt[disabled] { cursor: default; }
   .speed.ro .sopt:not(.on) { opacity: .6; }
@@ -356,11 +360,11 @@ export const FULL_STYLE = `
   .tile.fan.on .k .icon { color: var(--pc-active); animation: pc-spin var(--spin, 1s) linear infinite; transform-origin: center; }
   /* The objects of the print: a press skips one (once confirmed); the skipped ones crossed out. */
   .objects { display: flex; flex-wrap: wrap; gap: 6px; }
-  .obj { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 5px 10px; border-radius: 15px;
-         font-size: 12px; cursor: pointer; background: var(--secondary-background-color, rgba(127,127,127,.08)); color: var(--primary-text-color); }
+  .obj { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 4px 9px; border-radius: 15px;
+         font-size: 12px; cursor: pointer; background: transparent; border: 1px solid color-mix(in srgb, var(--primary-text-color, #212121) 18%, transparent); color: var(--primary-text-color); }
   .obj span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .obj .icon { width: 14px; height: 14px; color: var(--secondary-text-color); }
-  .obj:hover:not([disabled]) { background: color-mix(in srgb, var(--pc-crit) 12%, var(--secondary-background-color, transparent)); }
+  .obj:hover:not([disabled]) { background: color-mix(in srgb, var(--pc-crit) 8%, transparent); border-color: color-mix(in srgb, var(--pc-crit) 40%, transparent); }
   .obj[disabled] { cursor: default; color: var(--secondary-text-color); }
   .obj[disabled] span { text-decoration: line-through; }
   .obj:focus-visible { outline: 2px solid var(--primary-color, var(--pc-accent)); outline-offset: 2px; }
@@ -813,7 +817,7 @@ export class PrinterBase extends HTMLElement {
     this._fitPill();
     if (kept) this._focusables(kept.key)[kept.index]?.focus({ preventScroll: true });
     if (this._confirm) {
-      const sel = focused === "confirm_cancel" ? '[data-action="confirm_cancel"]' : ".modal .primary";
+      const sel = focused === "confirm_cancel" ? '[data-action="confirm_cancel"]' : '.modal [data-action="confirm_ok"]';
       this.shadowRoot.querySelector(sel)?.focus({ preventScroll: true });
     }
   }
@@ -966,7 +970,7 @@ export class PrinterBase extends HTMLElement {
     if (action === "job" && COMMANDS[cmd] && entity) {
       if (this._cmdDisabled(entity)) return;
       const name = this._config.title || this._dev?.name || "";
-      return this._openConfirm({ entity, text: this._t(COMMANDS[cmd].text, { name }), ok: this._t(cmd) });
+      return this._openConfirm({ entity, text: this._t(COMMANDS[cmd].text, { name }), ok: this._t(cmd), danger: COMMANDS[cmd].cls === "danger" });
     }
     // Power: on at once; off (the printer's plug, a print under way lost) only once confirmed.
     if (action === "power" && entity) {
@@ -974,14 +978,14 @@ export class PrinterBase extends HTMLElement {
       if (this._s(entity)?.state !== "on") return this._call(domain, "turn_on", { entity_id: entity });
       const name = this._config.title || this._dev?.name || "";
       const text = this._t(JOB_PHASES.has(this._phase) ? "confirm_power_off_job" : "confirm_power_off", { name });
-      return this._openConfirm({ entity, domain, service: "turn_off", text, ok: this._t("turn_off") });
+      return this._openConfirm({ entity, domain, service: "turn_off", text, ok: this._t("turn_off"), danger: true });
     }
     // Skip an object of the print, once confirmed (it cannot be printed back).
     if (action === "skip" && el.dataset.object) {
       const object = el.dataset.object;
       const label = el.dataset.label || object;
       const name = this._config.title || this._dev?.name || "";
-      return this._openConfirm({ domain: "bambu_lab", service: "skip_objects", data: { device_id: this._dev.id, objects: object }, text: this._t("confirm_skip", { object: label, name }), ok: this._t("skip") });
+      return this._openConfirm({ domain: "bambu_lab", service: "skip_objects", data: { device_id: this._dev.id, objects: object }, text: this._t("confirm_skip", { object: label, name }), ok: this._t("skip"), danger: true });
     }
     if (action === "speed" && entity && el.dataset.option) {
       return this._call("select", "select_option", { entity_id: entity, option: el.dataset.option });
@@ -996,7 +1000,7 @@ export class PrinterBase extends HTMLElement {
     this._confirm = confirm;
     window.addEventListener("keydown", this._onKey);
     this._update();
-    this.shadowRoot.querySelector(".modal .primary")?.focus();
+    this.shadowRoot.querySelector('.modal [data-action="confirm_ok"]')?.focus();
   }
 
   _closeConfirm() {
@@ -1013,7 +1017,7 @@ export class PrinterBase extends HTMLElement {
         <div class="msg">${esc(c.text)}</div>
         <div class="modal-actions">
           <button class="btn" data-action="confirm_cancel"><span>${esc(this._t("cancel"))}</span></button>
-          <button class="btn primary" data-action="confirm_ok"><span>${esc(c.ok)}</span></button>
+          <button class="btn ${c.danger ? "danger" : "primary"}" data-action="confirm_ok"><span>${esc(c.ok)}</span></button>
         </div>
       </div>
     </div>`;
