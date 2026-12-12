@@ -80,6 +80,9 @@ export const BASE_STYLE = `
   .btn.primary, .btn.on { border-color: color-mix(in srgb, var(--pc-accent) 60%, transparent); color: var(--pc-accent-text); }
   .btn.primary .icon, .btn.on .icon { color: var(--pc-accent); }
   .btn.danger .icon { color: var(--pc-crit); }
+  /* A destructive confirmation (stop, power off, skip): the outline and text in red, as in the other ha-* cards. */
+  .modal .btn.danger { border-color: color-mix(in srgb, var(--pc-crit) 60%, transparent); color: color-mix(in srgb, var(--pc-crit) 40%, var(--primary-text-color, #212121)); }
+  .modal .btn.danger:not(:disabled):hover { background: color-mix(in srgb, var(--pc-crit) 8%, transparent); border-color: color-mix(in srgb, var(--pc-crit) 60%, transparent); }
   .btn .icon { width: 18px; height: 18px; }
   .btn:disabled { opacity: .45; cursor: default; }
   .btn:focus-visible { outline: 2px solid var(--primary-color, var(--pc-accent)); outline-offset: 2px; }
@@ -814,7 +817,7 @@ export class PrinterBase extends HTMLElement {
     this._fitPill();
     if (kept) this._focusables(kept.key)[kept.index]?.focus({ preventScroll: true });
     if (this._confirm) {
-      const sel = focused === "confirm_cancel" ? '[data-action="confirm_cancel"]' : ".modal .primary";
+      const sel = focused === "confirm_cancel" ? '[data-action="confirm_cancel"]' : '.modal [data-action="confirm_ok"]';
       this.shadowRoot.querySelector(sel)?.focus({ preventScroll: true });
     }
   }
@@ -967,7 +970,7 @@ export class PrinterBase extends HTMLElement {
     if (action === "job" && COMMANDS[cmd] && entity) {
       if (this._cmdDisabled(entity)) return;
       const name = this._config.title || this._dev?.name || "";
-      return this._openConfirm({ entity, text: this._t(COMMANDS[cmd].text, { name }), ok: this._t(cmd) });
+      return this._openConfirm({ entity, text: this._t(COMMANDS[cmd].text, { name }), ok: this._t(cmd), danger: COMMANDS[cmd].cls === "danger" });
     }
     // Power: on at once; off (the printer's plug, a print under way lost) only once confirmed.
     if (action === "power" && entity) {
@@ -975,14 +978,14 @@ export class PrinterBase extends HTMLElement {
       if (this._s(entity)?.state !== "on") return this._call(domain, "turn_on", { entity_id: entity });
       const name = this._config.title || this._dev?.name || "";
       const text = this._t(JOB_PHASES.has(this._phase) ? "confirm_power_off_job" : "confirm_power_off", { name });
-      return this._openConfirm({ entity, domain, service: "turn_off", text, ok: this._t("turn_off") });
+      return this._openConfirm({ entity, domain, service: "turn_off", text, ok: this._t("turn_off"), danger: true });
     }
     // Skip an object of the print, once confirmed (it cannot be printed back).
     if (action === "skip" && el.dataset.object) {
       const object = el.dataset.object;
       const label = el.dataset.label || object;
       const name = this._config.title || this._dev?.name || "";
-      return this._openConfirm({ domain: "bambu_lab", service: "skip_objects", data: { device_id: this._dev.id, objects: object }, text: this._t("confirm_skip", { object: label, name }), ok: this._t("skip") });
+      return this._openConfirm({ domain: "bambu_lab", service: "skip_objects", data: { device_id: this._dev.id, objects: object }, text: this._t("confirm_skip", { object: label, name }), ok: this._t("skip"), danger: true });
     }
     if (action === "speed" && entity && el.dataset.option) {
       return this._call("select", "select_option", { entity_id: entity, option: el.dataset.option });
@@ -997,7 +1000,7 @@ export class PrinterBase extends HTMLElement {
     this._confirm = confirm;
     window.addEventListener("keydown", this._onKey);
     this._update();
-    this.shadowRoot.querySelector(".modal .primary")?.focus();
+    this.shadowRoot.querySelector('.modal [data-action="confirm_ok"]')?.focus();
   }
 
   _closeConfirm() {
@@ -1014,7 +1017,7 @@ export class PrinterBase extends HTMLElement {
         <div class="msg">${esc(c.text)}</div>
         <div class="modal-actions">
           <button class="btn" data-action="confirm_cancel"><span>${esc(this._t("cancel"))}</span></button>
-          <button class="btn primary" data-action="confirm_ok"><span>${esc(c.ok)}</span></button>
+          <button class="btn ${c.danger ? "danger" : "primary"}" data-action="confirm_ok"><span>${esc(c.ok)}</span></button>
         </div>
       </div>
     </div>`;

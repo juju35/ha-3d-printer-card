@@ -35,3 +35,13 @@ test("charter: an outline at rest", () => {
     assert.match(rule.body, /border: 1px solid color-mix\(in srgb, var\(--primary-text-color, #212121\) 18%, transparent\)/, sel);
   }
 });
+
+test("charter: a destructive confirmation (stop, power off, skip) is outlined in red, the others in the accent color", () => {
+  const danger = rules.find((r) => r.sel === ".modal .btn.danger");
+  assert.ok(danger);
+  assert.match(danger.body, /border-color: color-mix\(in srgb, var\(--pc-crit\) 60%, transparent\)/);
+  assert.doesNotMatch(danger.body, /background/);
+  assert.match(source, /class="btn \$\{c\.danger \? "danger" : "primary"\}" data-action="confirm_ok"/);
+  for (const ok of ['ok: this._t(cmd), danger: COMMANDS[cmd].cls === "danger"', 'ok: this._t("turn_off"), danger: true', 'ok: this._t("skip"), danger: true'])
+    assert.ok(source.includes(ok), ok);
+});
