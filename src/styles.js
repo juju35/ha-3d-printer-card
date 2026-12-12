@@ -69,15 +69,16 @@ export const BASE_STYLE = `
   .alert-line { display: flex; align-items: center; gap: 6px; font-size: 13px; color: color-mix(in srgb, var(--pc-crit) 50%, var(--primary-text-color)); }
   .alert-line .icon { width: 16px; height: 16px; color: var(--pc-crit); }
   .alert-line span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  /* Buttons are never filled: a smoked-glass background, the accent color for the main or active one. */
-  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: none; cursor: pointer; font: inherit; font-size: 13px;
-         font-weight: 500; padding: 6px 12px; border-radius: 18px; background: var(--secondary-background-color, rgba(127,127,127,.12));
+  /* No filled button (ha-* charter): an outline on a see-through face, the accent color for the main or active one; the
+     padding is 1 px less than before the outline, so the buttons keep their size. */
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; font: inherit; font-size: 13px;
+         font-weight: 500; padding: 5px 11px; border-radius: 18px; box-sizing: border-box; background: transparent;
+         border: 1px solid color-mix(in srgb, var(--primary-text-color, #212121) 18%, transparent);
          color: var(--primary-text-color); min-width: 0; }
   .btn span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .btn:not(:disabled):hover { background: color-mix(in srgb, var(--pc-accent) 12%, var(--secondary-background-color, rgba(127,127,127,.12))); }
-  .btn.primary, .btn.on { background: color-mix(in srgb, var(--pc-accent) 16%, transparent); color: var(--pc-accent-text); }
+  .btn:not(:disabled):hover { background: color-mix(in srgb, var(--pc-accent) 8%, transparent); border-color: color-mix(in srgb, var(--pc-accent) 40%, transparent); }
+  .btn.primary, .btn.on { border-color: color-mix(in srgb, var(--pc-accent) 60%, transparent); color: var(--pc-accent-text); }
   .btn.primary .icon, .btn.on .icon { color: var(--pc-accent); }
-  .btn.primary:not(:disabled):hover, .btn.on:not(:disabled):hover { background: color-mix(in srgb, var(--pc-accent) 24%, transparent); }
   .btn.danger .icon { color: var(--pc-crit); }
   .btn .icon { width: 18px; height: 18px; }
   .btn:disabled { opacity: .45; cursor: default; }
@@ -342,7 +343,7 @@ export const FULL_STYLE = `
   .speed { display: flex; gap: 3px; padding: 3px; border-radius: 18px; background: var(--secondary-background-color, rgba(127,127,127,.08)); }
   .sopt { all: unset; box-sizing: border-box; flex: 1 1 0; min-width: 0; text-align: center; padding: 6px 4px; border-radius: 15px; font-size: 12px; font-weight: 500;
           color: var(--secondary-text-color); cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .sopt.on { color: var(--pc-accent-text); background: color-mix(in srgb, var(--pc-accent) 16%, transparent); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--pc-accent) 50%, transparent); }
+  .sopt.on { color: var(--pc-accent-text); background: transparent; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pc-accent) 60%, transparent); }
   .sopt:hover:not([disabled]):not(.on) { color: var(--primary-text-color); }
   .sopt[disabled] { cursor: default; }
   .speed.ro .sopt:not(.on) { opacity: .6; }
@@ -356,11 +357,11 @@ export const FULL_STYLE = `
   .tile.fan.on .k .icon { color: var(--pc-active); animation: pc-spin var(--spin, 1s) linear infinite; transform-origin: center; }
   /* The objects of the print: a press skips one (once confirmed); the skipped ones crossed out. */
   .objects { display: flex; flex-wrap: wrap; gap: 6px; }
-  .obj { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 5px 10px; border-radius: 15px;
-         font-size: 12px; cursor: pointer; background: var(--secondary-background-color, rgba(127,127,127,.08)); color: var(--primary-text-color); }
+  .obj { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 4px 9px; border-radius: 15px;
+         font-size: 12px; cursor: pointer; background: transparent; border: 1px solid color-mix(in srgb, var(--primary-text-color, #212121) 18%, transparent); color: var(--primary-text-color); }
   .obj span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .obj .icon { width: 14px; height: 14px; color: var(--secondary-text-color); }
-  .obj:hover:not([disabled]) { background: color-mix(in srgb, var(--pc-crit) 12%, var(--secondary-background-color, transparent)); }
+  .obj:hover:not([disabled]) { background: color-mix(in srgb, var(--pc-crit) 8%, transparent); border-color: color-mix(in srgb, var(--pc-crit) 40%, transparent); }
   .obj[disabled] { cursor: default; color: var(--secondary-text-color); }
   .obj[disabled] span { text-decoration: line-through; }
   .obj:focus-visible { outline: 2px solid var(--primary-color, var(--pc-accent)); outline-offset: 2px; }

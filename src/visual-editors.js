@@ -47,7 +47,6 @@ export class PrinterEditorBase extends HTMLElement {
     const toggles = this.constructor.toggles;
     if (!this._form) {
       this._form = document.createElement("ha-form");
-      this._form.computeLabel = (s) => t(this._hass, this._config, s.name);
       this._form.computeHelper = (s) => (s.name === "zoom" ? t(this._hass, this._config, "zoom_helper") : undefined);
       this._form.addEventListener("value-changed", (ev) => {
         ev.stopPropagation();
@@ -68,10 +67,13 @@ export class PrinterEditorBase extends HTMLElement {
     if (!data.device) data.device = PrinterCard.getStubConfig(this._hass).device;
     this._form.hass = this._hass;
     const h = this._hass;
-    const deps = [this._config, h.entities, h.devices, lang(h, this._config)];
+    // A translated text among the dependencies: the schema (translated option labels) and the label function are set
+    // again once the language's translations have loaded after a first render in English.
+    const deps = [this._config, h.entities, h.devices, lang(h, this._config), t(h, this._config, "lang_auto")];
     if (this._deps && deps.every((d, i) => d === this._deps[i])) return;
     this._deps = deps;
     this._form.data = data;
+    this._form.computeLabel = (s) => t(this._hass, this._config, s.name);
     this._form.schema = this._schema();
   }
 }
