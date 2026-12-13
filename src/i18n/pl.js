@@ -58,7 +58,7 @@ export default {
   error_reported: "Drukarka zgłasza błąd",
   zoom_in: "Pokaż szczegóły",
   zoom_out: "Widok kompaktowy",
-  no_device: "Nie znaleziono drukarki 3D. Czy zainstalowano obsługiwaną integrację (Bambu Lab, OctoPrint, Moonraker, PrusaLink)?",
+  no_device: "Nie znaleziono drukarki 3D. Czy zainstalowano obsługiwaną integrację (Bambu Lab, OctoPrint, Moonraker, PrusaLink, Creality)?",
   unknown_device: "Nie znaleziono drukarki 3D",
   no_registry: "Ta karta wymaga Home Assistant 2024.8 lub nowszego.",
   device: "Drukarka 3D",

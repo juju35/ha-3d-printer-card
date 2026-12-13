@@ -58,7 +58,7 @@ export default {
   error_reported: "Tiskárna hlásí chybu",
   zoom_in: "Zobrazit podrobnosti",
   zoom_out: "Kompaktní zobrazení",
-  no_device: "Nebyla nalezena žádná 3D tiskárna. Je nainstalována podporovaná integrace (Bambu Lab, OctoPrint, Moonraker, PrusaLink)?",
+  no_device: "Nebyla nalezena žádná 3D tiskárna. Je nainstalována podporovaná integrace (Bambu Lab, OctoPrint, Moonraker, PrusaLink, Creality)?",
   unknown_device: "3D tiskárna nebyla nalezena",
   no_registry: "Tato karta vyžaduje Home Assistant 2024.8 nebo novější.",
   device: "3D tiskárna",

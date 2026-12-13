@@ -1,7 +1,7 @@
 // ---------------------------------------------------------------------------
 // Registry-based resolution
 // ---------------------------------------------------------------------------
-import { BRANDS, KEYS, KEY_DOMAINS, KLIPPER_OVER, KLIPPER_PHASES, NAMES, PHASES } from "./integrations.js";
+import { BRANDS, CREALITY_CFS, KEYS, KEY_DOMAINS, KLIPPER_OVER, KLIPPER_PHASES, NAMES, PHASES } from "./integrations.js";
 import { valid } from "./helpers.js";
 
 // The text an entity is recognized by: its friendly name and its entity id, lower case, words apart.
@@ -25,6 +25,63 @@ export const keyOf = (hass, e, domain) => {
 
 export const _cache = new WeakMap();
 
+// Where a Creality CFS sensor belongs: "box" (and "box:slot" for a slot) read from its entity id
+// (…_cfs_box_1_slot_2_…), else from its attributes (box_id, slot_id counted from 0), else from its name. The three
+// sensors of one slot are told apart the same way, so they pair up.
+export const cfsPlace = (hass, e) => {
+  const fromText = (t) => /cfs box (\d+)(?: slot (\d+))?/.exec(t);
+  const id = fromText(e.entity_id.split(".")[1].replace(/_/g, " "));
+  if (id) return { box: +id[1], slot: id[2] === undefined ? null : +id[2] };
+  const a = hass.states?.[e.entity_id]?.attributes || {};
+  if (a.box_id !== undefined && a.box_id !== null) return { box: +a.box_id, slot: a.slot_id === undefined || a.slot_id === null ? null : +a.slot_id + 1 };
+  for (const n of namesOf(hass, e)) {
+    const m = fromText(n);
+    if (m) return { box: +m[1], slot: m[2] === undefined ? null : +m[2] };
+  }
+  return null;
+};
+
+// The Creality CFS of a printer as AMS units: one per box, its slots in order (each slot known by its filament
+// sensor, its color and percent sensors in `parts`), plus the external spool.
+export const crealityCfs = (deviceId, list) => {
+  const boxes = new Map();
+  const slots = new Map();
+  const ext = {};
+  for (const { entity_id, where, part, place } of list) {
+    if (where === "ext") ext[part] ??= entity_id;
+    else if (!place) continue;
+    else if (where === "box") {
+      const b = boxes.get(place.box) || {};
+      b[part] ??= entity_id;
+      boxes.set(place.box, b);
+    } else if (place.slot !== null) {
+      const k = `${place.box}:${place.slot}`;
+      const sl = slots.get(k) || { box: place.box, slot: place.slot };
+      sl[part] ??= entity_id;
+      slots.set(k, sl);
+      if (!boxes.has(place.box)) boxes.set(place.box, {});
+    }
+  }
+  const parts = {};
+  const main = (p) => {
+    const id = p.filament || p.color || p.percent;
+    parts[id] = { color: p.color, percent: p.percent };
+    return id;
+  };
+  const ams = [...boxes.keys()]
+    .sort((a, b) => a - b)
+    .map((box) => ({
+      id: `${deviceId}-cfs-${box}`,
+      name: `CFS ${box}`,
+      model: "CFS",
+      e: { ...(boxes.get(box).humidity ? { humidity: boxes.get(box).humidity } : {}), ...(boxes.get(box).ams_temp ? { ams_temp: boxes.get(box).ams_temp } : {}) },
+      trays: [...slots.values()].filter((x) => x.box === box).sort((a, b) => a.slot - b.slot).map(main),
+    }))
+    .filter((u) => u.trays.length);
+  const spools = ext.filament || ext.color || ext.percent ? [main(ext)] : [];
+  return { ams, spools, parts };
+};
+
 /**
  * The printers of hass.entities / hass.devices: [{ id, name, model, platform, e: { key: entity_id }, ams: [{ id, name,
  * e, trays: [entity_id] }], spools: [entity_id] }]. Bambu Lab AMS units are devices of their own, linked to their
@@ -38,6 +95,13 @@ export const resolve = (hass) => {
   for (const e of Object.values(hass.entities)) {
     if (!(e.platform in BRANDS) || !e.device_id || e.hidden) continue;
     const domain = e.entity_id.split(".")[0];
+    const cfs = e.platform === "ha_creality_ws" && domain === "sensor" && CREALITY_CFS[e.translation_key];
+    if (cfs) {
+      const item = byDevice.get(e.device_id) || { platform: e.platform, e: {}, trays: [], spools: [] };
+      (item.cfs ??= []).push({ entity_id: e.entity_id, where: cfs[0], part: cfs[1], place: cfsPlace(hass, e) });
+      byDevice.set(e.device_id, item);
+      continue;
+    }
     const key = keyOf(hass, e, domain);
     if (!key || (KEY_DOMAINS[key] && !KEY_DOMAINS[key].includes(domain))) continue;
     const item = byDevice.get(e.device_id) || { platform: e.platform, e: {}, trays: [], spools: [] };
@@ -55,7 +119,10 @@ export const resolve = (hass) => {
     if (!d) continue;
     if (item.light && !item.e.light) item.e.light = item.light;
     if (item.e.status || item.e.progress || item.e.printer_state) {
-      printers.push({ id, name: devName(d), model: d.model || "", platform: item.platform, e: item.e, trays: item.trays, spools: item.spools, ams: [] });
+      const p = { id, name: devName(d), model: d.model || "", platform: item.platform, e: item.e, trays: item.trays, spools: item.spools, ams: [] };
+      // Creality: the CFS boxes are part of the printer's own device.
+      if (item.cfs) Object.assign(p, crealityCfs(id, item.cfs));
+      printers.push(p);
     } else if (item.trays.length || item.spools.length) {
       units.push({ id, name: devName(d), model: d.model || "", via: d.via_device_id, platform: item.platform, e: item.e, trays: item.trays, spools: item.spools });
     }
@@ -71,6 +138,37 @@ export const resolve = (hass) => {
   const model = { printers };
   _cache.set(hass.entities, { devices: hass.devices, model });
   return model;
+};
+
+// A filament slot as the card reads it (Bambu Lab's tray attributes: type, color, cols, remain, active, empty). A
+// Creality CFS slot spreads over three sensors: its filament (state and attributes), its color and its percent left.
+export const trayState = (states, dev, id) => {
+  const s = states[id];
+  const parts = dev.parts?.[id];
+  if (!parts) return s;
+  const col = states[parts.color];
+  const pct = states[parts.percent];
+  const blank = (v) => v === undefined || v === null || ["", "-", "unknown", "unavailable", "none", "n/a"].includes(String(v).trim().toLowerCase());
+  const a = [s, col, pct].map((x) => x?.attributes).find((x) => x && Object.keys(x).some((k) => k === "type" || k === "color_hex")) || {};
+  const own = s === col || s === pct ? null : s;
+  const colors = String((!blank(col?.state) ? col.state : a.color_hex) ?? "")
+    .split(/[,;]/)
+    .map((c) => c.trim())
+    .filter((c) => !blank(c));
+  const remain = valid(pct) ? Number(pct.state) : undefined;
+  const sel = a.selected;
+  return {
+    entity_id: id,
+    state: own ? own.state : blank(a.name) ? "unknown" : String(a.name),
+    attributes: {
+      type: blank(a.type) ? undefined : a.type,
+      color: colors[0],
+      cols: colors.length > 1 ? colors : undefined,
+      remain: Number.isFinite(remain) ? remain : undefined,
+      active: sel === true || (sel !== false && sel !== null && sel !== undefined && Number(sel) > 0),
+      empty: own ? String(own.state).trim() === "-" : false,
+    },
+  };
 };
 
 export const listPrinters = (hass) => (resolve(hass)?.printers || []).map((p) => ({ value: p.id, label: p.name }));
@@ -97,14 +195,22 @@ export const plugSensors = (hass, deviceId) => {
   return found;
 };
 
+// A printer of no supported integration, built from the entities of the config alone (`entities` with at least its
+// status or progress): named after the config's device (any device, by id or name) when there is one.
+export const customPrinter = (hass, config) => {
+  const d = config.device ? hass.devices[config.device] || Object.values(hass.devices).find((x) => (x.name_by_user || x.name) === config.device) : null;
+  const name = d ? d.name_by_user || d.name || "" : config.device || "";
+  return { id: d?.id || config.device || "custom", name, model: d?.model || "", platform: "generic", e: {}, trays: [], spools: [], ams: [] };
+};
+
 // The printer of a config, with the entities set by hand (`entities`, `camera_entity`, `light_entity`, `power_entity`) on top.
 export const findPrinter = (hass, config) => {
   const m = resolve(hass);
   if (!m) return { error: "no_registry" };
-  if (!m.printers.length) return { error: "no_device" };
-  const base = config.device ? m.printers.find((p) => p.id === config.device || p.name === config.device) : m.printers[0];
-  if (!base) return { error: "unknown_device" };
   const extra = { ...(config.entities && typeof config.entities === "object" ? config.entities : {}) };
+  let base = config.device ? m.printers.find((p) => p.id === config.device || p.name === config.device) : m.printers[0];
+  if (!base && (extra.status || extra.progress)) base = customPrinter(hass, config);
+  if (!base) return { error: m.printers.length ? "unknown_device" : "no_device" };
   if (config.camera_entity) extra.camera = config.camera_entity;
   if (config.light_entity) extra.light = config.light_entity;
   if (config.power_entity) extra.power = config.power_entity;

@@ -58,7 +58,7 @@ export default {
   error_reported: "The printer reports an error",
   zoom_in: "Show details",
   zoom_out: "Compact view",
-  no_device: "No 3D printer found. Is a supported integration (Bambu Lab, OctoPrint, Moonraker, PrusaLink) installed?",
+  no_device: "No 3D printer found. Is a supported integration (Bambu Lab, OctoPrint, Moonraker, PrusaLink, Creality) installed?",
   unknown_device: "3D printer not found",
   no_registry: "This card needs Home Assistant 2024.8 or later.",
   // Editor

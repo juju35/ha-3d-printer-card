@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.7.0 - 2026-12-13
+
+### Features
+- **Creality printers** (#46): the [Creality WebSocket integration](https://github.com/3dg1luk43/ha_creality_ws) (`ha_creality_ws`: K1, K2, K2 Plus, Hi, Ender 3 V3… over their local WebSocket, no Moonraker) is supported — state, progress, time left and elapsed time, layers, nozzle / bed / chamber temperatures and targets, file, filament used, speed, print preview, camera, light, fans, pause / resume / stop. Each CFS box becomes a filament unit beside the printer (its slots in their color with the level left, the slot in use outlined, the box's temperature and humidity), the external filament its spool
+- **Any other printer, from its entities** (#46): when `device` names no printer of a supported integration (any device, by id or name), a printer is built from `entities` alone as soon as they hold its `status` or `progress`; its states are read with the words of every supported integration
+
 ## 1.6.3 - 2026-12-12
 
 ### Fixes

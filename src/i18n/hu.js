@@ -58,7 +58,7 @@ export default {
   error_reported: "A nyomtató hibát jelez",
   zoom_in: "Részletek",
   zoom_out: "Kompakt nézet",
-  no_device: "Nem található 3D nyomtató. Telepítve van egy támogatott integráció (Bambu Lab, OctoPrint, Moonraker, PrusaLink)?",
+  no_device: "Nem található 3D nyomtató. Telepítve van egy támogatott integráció (Bambu Lab, OctoPrint, Moonraker, PrusaLink, Creality)?",
   unknown_device: "A 3D nyomtató nem található",
   no_registry: "Ehhez a kártyához Home Assistant 2024.8 vagy újabb szükséges.",
   device: "3D nyomtató",

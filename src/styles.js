@@ -2,9 +2,9 @@
 // Styles
 // ---------------------------------------------------------------------------
 import { ICONS } from "./core.js";
-import { BRANDS, DEFAULT_COLLAPSED, FANS, JOB_PHASES, PHASE_CLASS, RING_ANIM, SECTIONS } from "./integrations.js";
+import { brandOf, DEFAULT_COLLAPSED, FANS, JOB_PHASES, PHASE_CLASS, RING_ANIM, SECTIONS } from "./integrations.js";
 import { ago, clamp, esc, filamentColor, fmtClock, fmtHours, fmtNum, fmtTemp, fmtUnit, hoursOf, intlLocale, num, pretty, svgIcon, t, valid } from "./helpers.js";
-import { findPrinter, phaseOf, resolve } from "./registry-based-resolution.js";
+import { findPrinter, phaseOf, resolve, trayState } from "./registry-based-resolution.js";
 import { BADGES, printerSvg, ringSvg, spoolSvg } from "./printer-picture.js";
 import { bannerPrinterSvg, isNight, workshopSvg } from "./header-illustration.js";
 import { bambuModel, bannerModelSvg, modelPart, modelStageSvg, OPEN_MODELS } from "./model-picture.js";
@@ -34,7 +34,7 @@ export const BASE_STYLE = `
   .bar > div { height: 100%; border-radius: 3px; background: var(--c, var(--pc-ok)); transition: width .6s ease; }
   .header { display: flex; align-items: center; gap: 10px; padding: 12px 12px 0; }
   .logo { width: 40px; height: 40px; object-fit: contain; flex: none; }
-  a.logo-link { display: flex; flex: none; }
+  .logo-link { display: flex; flex: none; }
   .type-icon { position: relative; width: 40px; height: 40px; border-radius: 50%; align-items: center; justify-content: center;
                --pc-tint: var(--c, var(--pc-accent)); background: color-mix(in srgb, var(--pc-tint) 16%, transparent); transition: background-color .3s ease; }
   .type-icon .icon.type { width: 24px; height: 24px; fill: var(--pc-accent); transition: fill .3s ease; }
@@ -649,7 +649,13 @@ export class PrinterBase extends HTMLElement {
     if (!h || !this._config) return null;
     const { dev } = findPrinter(h, this._config);
     if (!dev) return null;
-    const ids = [...Object.values(dev.e), ...dev.trays, ...dev.spools, ...dev.ams.flatMap((u) => [...Object.values(u.e), ...u.trays])];
+    const ids = [
+      ...Object.values(dev.e),
+      ...dev.trays,
+      ...dev.spools,
+      ...dev.ams.flatMap((u) => [...Object.values(u.e), ...u.trays]),
+      ...Object.values(dev.parts || {}).flatMap((p) => [p.color, p.percent]),
+    ].filter(Boolean);
     const phase = phaseOf(dev, h.states);
     const minute = JOB_PHASES.has(phase) || phase === "finished" ? Math.floor(Date.now() / 60000) : 0;
     return [h.entities, h.devices, h.language, h.locale, h.formatEntityState, h.themes?.darkMode, minute, ...ids.map((id) => h.states[id])];
@@ -784,6 +790,11 @@ export class PrinterBase extends HTMLElement {
 
   _s(id) {
     return id ? this._hass.states[id] : undefined;
+  }
+
+  // A filament slot or external spool, read as a Bambu Lab tray whatever the integration (see trayState).
+  _tray(dev, id) {
+    return id ? trayState(this._hass.states, dev, id) : undefined;
   }
 
   _update() {
@@ -1071,7 +1082,9 @@ export class PrinterBase extends HTMLElement {
       const s = this._s(id);
       if (valid(s)) return String(s.state).replace(/\.(gcode|bgcode|3mf)(\.3mf)?$/i, "");
     }
-    return "";
+    // Creality: the file is an attribute of the print status (a path).
+    const file = this._s(dev.e.status)?.attributes?.file;
+    return file ? String(file).split("/").pop().replace(/\.(gcode|bgcode|3mf)(\.3mf)?$/i, "") : "";
   }
 
   // Error reported by the printer: the first Bambu Lab HMS message, or a generic text.
@@ -1087,13 +1100,21 @@ export class PrinterBase extends HTMLElement {
 
   // Color of the drawn filament: the active Bambu Lab tray, else the accent color.
   _filament(dev) {
-    const trays = [...dev.ams.flatMap((u) => u.trays), ...dev.spools].map((id) => this._s(id));
+    const trays = [...dev.ams.flatMap((u) => u.trays), ...dev.spools].map((id) => this._tray(dev, id));
     const active = trays.find((s) => s?.attributes?.active && !s.attributes.empty);
     return filamentColor(active?.attributes?.color) || "var(--pc-accent)";
   }
 
+  // The brand's round icon: the printer, the integration's logo in a badge linking to its site (none for a printer
+  // built from its entities alone).
+  _brandIcon(b, cls, icon) {
+    const inner = `${b.logo ? imgTag(b.logo, `class="logo" alt="${esc(b.name)}"`) : ""}${svgIcon(icon, "type")}`;
+    if (!b.site) return `<span class="logo-link type-icon ${cls}" title="${esc(b.name)}">${inner}</span>`;
+    return `<a class="logo-link type-icon ${cls}" href="${b.site}" target="_blank" rel="noopener noreferrer" title="${esc(b.name)}">${inner}</a>`;
+  }
+
   _header(dev, phase) {
-    const b = BRANDS[dev.platform];
+    const b = brandOf(dev.platform);
     const cls = this._iconState(dev, phase);
     const label = this._t(`s_${phase}`);
     const status = this._s(dev.e.status) ? dev.e.status : dev.e.printer_state;
@@ -1101,7 +1122,7 @@ export class PrinterBase extends HTMLElement {
     const sub = this._fileName(dev) && (JOB_PHASES.has(phase) || phase === "finished") ? this._fileName(dev) : dev.model || b.name;
     return `
       <div class="header">
-        <a class="logo-link type-icon ${cls}" href="${b.site}" target="_blank" rel="noopener noreferrer" title="${esc(b.name)}">${imgTag(b.logo, `class="logo" alt="${esc(b.name)}"`)}${svgIcon(ICONS.printer, "type")}</a>
+        ${this._brandIcon(b, cls, ICONS.printer)}
         <div class="titles">
           <div class="tline">
             <div class="name">${esc(this._config.title || dev.name)}</div>
@@ -1128,7 +1149,7 @@ export class PrinterBase extends HTMLElement {
         <svg class="scene" viewBox="0 0 200 80" preserveAspectRatio="xMaxYMax slice" aria-hidden="true" focusable="false">${workshopSvg(night)}${this._bannerPrinter(dev, phase, pct)}</svg>
         <div class="ground"></div>
         <div class="htext">
-          <a class="logo-link type-icon ${cls}" href="${b.site}" target="_blank" rel="noopener noreferrer" title="${esc(b.name)}">${imgTag(b.logo, `class="logo" alt="${esc(b.name)}"`)}${svgIcon(ICONS.printer_3d, "type")}</a>
+          ${this._brandIcon(b, cls, ICONS.printer_3d)}
           <div class="titles">
             <div class="tline">
               <div class="name">${esc(this._config.title || dev.name)}</div>
@@ -1197,7 +1218,7 @@ export class PrinterBase extends HTMLElement {
 
   _accentStyle(dev) {
     const dark = this._hass.themes?.darkMode;
-    return `:host { --pc-accent: ${BRANDS[dev.platform].accent}; --pc-filament: ${this._filament(dev)}; } ${THEME_STYLE[dark ? "dark" : "light"]}`;
+    return `:host { --pc-accent: ${brandOf(dev.platform).accent}; --pc-filament: ${this._filament(dev)}; } ${THEME_STYLE[dark ? "dark" : "light"]}`;
   }
 
   // The job buttons of the phase: Pause and Stop while printing, Resume and Stop while paused.
@@ -1499,7 +1520,7 @@ export class PrinterCard extends PrinterBase {
   _amsSlots(dev, kind) {
     if (!dev.ams.length) return null;
     const active = (id) => {
-      const a = this._s(id)?.attributes;
+      const a = this._tray(dev, id)?.attributes;
       return !!a?.active && !a.empty;
     };
     const index = Math.max(0, dev.ams.findIndex((u) => u.trays.some(active)));
@@ -1514,11 +1535,11 @@ export class PrinterCard extends PrinterBase {
       return a >= 0.5 && 0.299 * r + 0.587 * g + 0.114 * b < 150;
     };
     const slots = unit.trays.slice(0, 4).map((id, i) => {
-      const a = this._s(id)?.attributes || {};
+      const a = this._tray(dev, id)?.attributes || {};
       const color = a.empty ? null : filamentColor(a.color);
       return { color, colors: this._colors(a), label: `${letter}${i + 1}`, active: active(id), dark: dark(color) };
     });
-    const sp = dev.spools[0] && this._s(dev.spools[0]);
+    const sp = dev.spools[0] && this._tray(dev, dev.spools[0]);
     const ext = sp ? { color: sp.attributes?.empty ? null : filamentColor(sp.attributes?.color), active: active(dev.spools[0]) } : null;
     const lite = OPEN_MODELS.has(kind) || /lite/i.test(unit.model || "");
     return { unit, svg: { lite, slots, ext, drying: this._s(unit.e.drying)?.state === "on", more: dev.ams.length - 1 } };
@@ -1818,8 +1839,8 @@ export class PrinterCard extends PrinterBase {
 
   // One AMS slot or external spool: the spool drawn in its filament's color, as full as what is left, then the type,
   // the name and the percentage left. The slot in use is outlined; its spool turns while printing.
-  _slot(id) {
-    const s = this._s(id);
+  _slot(dev, id) {
+    const s = this._tray(dev, id);
     if (!s) return "";
     const a = s.attributes || {};
     const empty = a.empty === true || (!valid(s) && !a.type) || String(s.state).toLowerCase() === "empty";
@@ -1859,10 +1880,10 @@ export class PrinterCard extends PrinterBase {
         hum !== null ? `<span class="hum clickable" role="button" tabindex="0" data-entity="${esc(u.e.humidity)}" title="${esc(this._t("humidity"))}">${svgIcon(ICONS.humidity)}${Math.round(hum)} %</span>` : idx !== null ? `<span class="hum clickable" role="button" tabindex="0" data-entity="${esc(u.e.humidity_index)}" title="${esc(this._t("humidity"))}">${svgIcon(ICONS.humidity)}${Math.round(idx)}/5</span>` : "",
         valid(temp) ? `<span class="hum">${svgIcon(ICONS.thermometer)}${esc(fmtTemp(temp, locale))}</span>` : "",
       ].join("");
-      return `<div class="unit"><div class="unit-head"><span class="unit-name">${esc(u.name)}</span>${meta}</div><div class="slots">${u.trays.map((id) => this._slot(id)).join("")}</div>${this._gauges(u)}</div>`;
+      return `<div class="unit"><div class="unit-head"><span class="unit-name">${esc(u.name)}</span>${meta}</div><div class="slots">${u.trays.map((id) => this._slot(dev, id)).join("")}</div>${this._gauges(u)}</div>`;
     });
     if (dev.spools.length) {
-      units.push(`<div class="unit"><div class="unit-head"><span class="unit-name">${esc(this._t("external_spool"))}</span></div><div class="slots">${dev.spools.map((id) => this._slot(id)).join("")}</div></div>`);
+      units.push(`<div class="unit"><div class="unit-head"><span class="unit-name">${esc(this._t("external_spool"))}</span></div><div class="slots">${dev.spools.map((id) => this._slot(dev, id)).join("")}</div></div>`);
     }
     return units.length ? this._section("ams", ICONS.ams, this._t("ams"), `<div class="ams">${units.join("")}</div>`) : "";
   }

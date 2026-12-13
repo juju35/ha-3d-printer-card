@@ -23,12 +23,14 @@ export const shots = twins([
   { file: "card-octoprint", theme: "dark", ...FULL, config: { device: "Workshop printer" } },
   { file: "card-moonraker", theme: "light", ...FULL, config: { device: "Voron 2.4", collapsed: [] } },
   { file: "card-prusalink", theme: "dark", ...FULL, config: { device: "Prusa MK4", collapsed: [] } },
+  { file: "card-creality", theme: "light", ...FULL, config: { device: "K2 Plus", collapsed: [] } },
   { file: "card-finished", theme: "light", ...FULL, config: { device: "X1 Carbon", show_camera: false, show_ams: false }, overrides: finished },
   { file: "card-confirm", theme: "dark", ...FULL, config: { device: "X1 Carbon", show_camera: false }, clicks: ['[data-cmd="stop"]'] },
   { file: "mini-card", theme: "light", ...MINI, config: { device: "X1 Carbon" } },
   { file: "mini-card-octoprint", theme: "dark", ...MINI, config: { device: "Workshop printer" } },
   { file: "mini-card-moonraker", theme: "light", ...MINI, config: { device: "Voron 2.4" } },
   { file: "mini-card-prusalink", theme: "dark", ...MINI, config: { device: "Prusa MK4" } },
+  { file: "mini-card-creality", theme: "dark", ...MINI, config: { device: "K2 Plus" } },
   { file: "mini-card-zoom", theme: "light", ...MINI, width: 460, config: { device: "X1 Carbon", show_camera: false }, clicks: [".zoom"] },
   // Narrow cards: the full card at 6 of 12 columns of a phone's Sections view (~170 px is the mini card's; the full
   // card is shown at 238 px) with the stage, tiles and spools laid out for that width.

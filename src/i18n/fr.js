@@ -58,7 +58,7 @@ export default {
   error_reported: "L'imprimante signale une erreur",
   zoom_in: "Afficher le détail",
   zoom_out: "Vue compacte",
-  no_device: "Aucune imprimante 3D trouvée. Une intégration compatible (Bambu Lab, OctoPrint, Moonraker, PrusaLink) est-elle installée ?",
+  no_device: "Aucune imprimante 3D trouvée. Une intégration compatible (Bambu Lab, OctoPrint, Moonraker, PrusaLink, Creality) est-elle installée ?",
   unknown_device: "Imprimante 3D introuvable",
   no_registry: "Cette carte nécessite Home Assistant 2024.8 ou plus récent.",
   device: "Imprimante 3D",

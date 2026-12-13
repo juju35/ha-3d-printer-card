@@ -19,7 +19,7 @@ for (const card of [
   {
     type: "printer-3d-card",
     name: "3D Printer Card",
-    description: "Monitor and control a Bambu Lab, OctoPrint, Moonraker (Klipper) or PrusaLink 3D printer: progress, remaining time, layers, temperatures, AMS filaments, camera and pause / resume / stop.",
+    description: "Monitor and control a Bambu Lab, OctoPrint, Moonraker (Klipper), PrusaLink or Creality 3D printer: progress, remaining time, layers, temperatures, AMS filaments, camera and pause / resume / stop.",
   },
   {
     type: "printer-3d-mini-card",

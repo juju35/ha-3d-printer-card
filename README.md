@@ -16,12 +16,13 @@
   <img src="https://raw.githubusercontent.com/juju35/ha-3d-printer-card/main/images/bambu_lab.png" alt="Bambu Lab" width="64">&nbsp;&nbsp;
   <img src="https://raw.githubusercontent.com/juju35/ha-3d-printer-card/main/images/octoprint.png" alt="OctoPrint" width="64">&nbsp;&nbsp;
   <img src="https://raw.githubusercontent.com/juju35/ha-3d-printer-card/main/images/moonraker.png" alt="Moonraker" width="64">&nbsp;&nbsp;
-  <img src="https://raw.githubusercontent.com/juju35/ha-3d-printer-card/main/images/prusalink.png" alt="PrusaLink" width="64">
+  <img src="https://raw.githubusercontent.com/juju35/ha-3d-printer-card/main/images/prusalink.png" alt="PrusaLink" width="64">&nbsp;&nbsp;
+  <img src="https://raw.githubusercontent.com/juju35/ha-3d-printer-card/main/images/creality.png" alt="Creality" width="64">
 </p>
 
-Lovelace cards for Home Assistant to follow and control **3D printers**: **[Bambu Lab](https://bambulab.com)**, **[OctoPrint](https://octoprint.org)**, **[Klipper](https://www.klipper3d.org) through [Moonraker](https://moonraker.readthedocs.io)** and **[Prusa](https://www.prusa3d.com) through PrusaLink**. State, the print's preview filling up layer by layer or the live camera, progress bar, remaining time and estimated end, layers, nozzle / bed / chamber temperatures, Bambu Lab AMS spools, and pause / resume / stop buttons with a confirmation, at a glance.
+Lovelace cards for Home Assistant to follow and control **3D printers**: **[Bambu Lab](https://bambulab.com)**, **[OctoPrint](https://octoprint.org)**, **[Klipper](https://www.klipper3d.org) through [Moonraker](https://moonraker.readthedocs.io)**, **[Prusa](https://www.prusa3d.com) through PrusaLink** and **[Creality](https://www.creality.com) K1 / K2 / Hi / 3V3** — or any other printer, from its entities. State, the print's preview filling up layer by layer or the live camera, progress bar, remaining time and estimated end, layers, nozzle / bed / chamber temperatures, Bambu Lab AMS and Creality CFS spools, and pause / resume / stop buttons with a confirmation, at a glance.
 
-The cards work on top of the integrations you already use — [Bambu Lab](https://github.com/greghesp/ha-bambulab), [OctoPrint](https://www.home-assistant.io/integrations/octoprint/), [Moonraker](https://github.com/marcolivierarsenault/moonraker-home-assistant) and [PrusaLink](https://www.home-assistant.io/integrations/prusalink/). Entities are **discovered automatically** from the Home Assistant registries: you don't pick them one by one, and it works whatever your entity ids. The drawn printer in the header (and in the mini card's ring) is animated by what the printer is doing.
+The cards work on top of the integrations you already use — [Bambu Lab](https://github.com/greghesp/ha-bambulab), [OctoPrint](https://www.home-assistant.io/integrations/octoprint/), [Moonraker](https://github.com/marcolivierarsenault/moonraker-home-assistant), [PrusaLink](https://www.home-assistant.io/integrations/prusalink/) and [Creality](https://github.com/3dg1luk43/ha_creality_ws). Entities are **discovered automatically** from the Home Assistant registries: you don't pick them one by one, and it works whatever your entity ids. The drawn printer in the header (and in the mini card's ring) is animated by what the printer is doing.
 
 [![Open your Home Assistant instance and open a repository inside the Marketplace.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=juju35&repository=ha-3d-printer-card&category=plugin)
 
@@ -35,10 +36,14 @@ The cards work on top of the integrations you already use — [Bambu Lab](https:
 | <img src="https://raw.githubusercontent.com/juju35/ha-3d-printer-card/main/screenshots/card-moonraker.png" alt="moonraker card" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-3d-printer-card/main/screenshots/card-prusalink-light.png" alt="prusalink card" width="400"> |
 | <img src="https://raw.githubusercontent.com/juju35/ha-3d-printer-card/main/screenshots/mini-card-moonraker.png" alt="moonraker mini card" width="380"> | <img src="https://raw.githubusercontent.com/juju35/ha-3d-printer-card/main/screenshots/mini-card-prusalink-light.png" alt="prusalink mini card" width="380"> |
 
+| <img src="https://raw.githubusercontent.com/juju35/ha-3d-printer-card/main/images/creality.png" alt="" width="20"> Creality | |
+|---|---|
+| <img src="https://raw.githubusercontent.com/juju35/ha-3d-printer-card/main/screenshots/card-creality.png" alt="creality card" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-3d-printer-card/main/screenshots/mini-card-creality-light.png" alt="creality mini card" width="380"> |
+
 ## Features
 
 - Two cards: a full **3D Printer Card** (`custom:printer-3d-card`) and a compact **3D Printer Mini Card** (`custom:printer-3d-mini-card`)
-- Bambu Lab, OctoPrint, Moonraker (Klipper) and PrusaLink printers, several printers supported, the Bambu Lab AMS units merged with their printer
+- Bambu Lab, OctoPrint, Moonraker (Klipper), PrusaLink and Creality printers, several printers supported, the Bambu Lab AMS units and Creality CFS boxes merged with their printer; any other printer built from its entities (`entities`)
 - Illustrated header (90 px, full and mini card): the drawn printer on a workshop bench, animated by its state, the name and the status (with the progress while printing) on the wall, a bench strip at the bottom; night picture with a dark Home Assistant theme, day picture with a light one, or forced with `illustration_theme`; `illustration: false` brings back the classic header
 - **Bambu Lab printers drawn as themselves** (`printer_picture: model`, the default for a Bambu Lab printer): A1 and A1 mini (open bed-slingers, by an AMS Lite), P1P (open frame), P1S, X1 Carbon / X1E and H2D (enclosed, on an AMS), recognized from the device's model, in the header and on the stage; the light on or off as the printer's (chamber) light. The live data is placed where it belongs on the drawing: the nozzle temperature on the toolhead and the bed's on the bed (with their target while heating), the status on the printer's screen, a light button on the light, the Wi-Fi signal in the corner (green to red with the dBm), the print's preview standing on the bed and filled up to the layer printed, and the AMS under the printer with the slot in use outlined and its humidity beside it. The camera shows **through the printer's window** (its glass door, or the frame of an open printer), the temperatures in its corners. Other brands and unknown models keep the generic drawn printer (`printer_picture: drawn` for everyone)
 - Bambu Lab speed profile as buttons (Silent / Standard / Sport / Ludicrous) during a print, that set it through the integration's speed select; read-only, with a note, when the printer takes no change (cloud mode with no select, controls blocked)
@@ -74,8 +79,26 @@ The cards work on top of the integrations you already use — [Bambu Lab](https:
 | <img src="https://raw.githubusercontent.com/juju35/ha-3d-printer-card/main/images/octoprint.png" alt="" width="16"> [OctoPrint](https://www.home-assistant.io/integrations/octoprint/) (core) | Any printer driven by OctoPrint | State, progress, estimated finish and start time, tool and bed (and chamber) temperatures, file, printing error, camera, pause / resume / stop |
 | <img src="https://raw.githubusercontent.com/juju35/ha-3d-printer-card/main/images/moonraker.png" alt="" width="16"> [Moonraker](https://github.com/marcolivierarsenault/moonraker-home-assistant) (custom, `moonraker`) | Klipper printers (Voron, Creality K1 with Moonraker, RatRig…) | Print state (or Klipper state), progress, time left and ETA, layers, extruder / bed / chamber temperatures and targets, file, filament used, speed, thumbnail, cameras, lights, pause / resume / cancel |
 | <img src="https://raw.githubusercontent.com/juju35/ha-3d-printer-card/main/images/prusalink.png" alt="" width="16"> [PrusaLink](https://www.home-assistant.io/integrations/prusalink/) (core) | Prusa MK4, MK3.9, XL, MINI, CORE One… | State, progress, start and finish time, nozzle and bed temperatures and targets, file, material, speed, job preview, pause / resume / cancel |
+| <img src="https://raw.githubusercontent.com/juju35/ha-3d-printer-card/main/images/creality.png" alt="" width="16"> [Creality](https://github.com/3dg1luk43/ha_creality_ws) (custom, `ha_creality_ws`) | Creality K1, K1C, K1 Max, K2, K2 Plus, Hi, Ender 3 V3… (local WebSocket, no Moonraker) | State, progress, time left, elapsed time, layers, nozzle / bed / chamber temperatures and targets, file, filament used, speed, **CFS boxes and external spool** (filament, color, level left, slot in use, box temperature and humidity), print preview, camera, light, fans, pause / resume / stop |
 
 OctoPrint and Moonraker give most of their entities no translation key: the card recognizes them by their names, which these integrations write in English (`Job Percentage`, `Print Time Left`…). If you renamed one, set it by hand with [`entities`](#options-reference). Details in [How it works](#how-it-works).
+
+**Another integration?** A printer of any other integration can be built from its entities alone: point `device` at its device (any device, by id or name, for its name and model) and set at least its `status` or `progress` in [`entities`](#options-reference) — the other keys as you have them. Its states are read with every supported integration's words (`printing`, `paused`, `idle`, `complete`…, see [States](#states)):
+
+```yaml
+type: custom:printer-3d-card
+device: Ender 3
+entities:
+  status: sensor.ender_3_print_status
+  progress: sensor.ender_3_progress
+  remaining: sensor.ender_3_time_left
+  nozzle: sensor.ender_3_nozzle_temperature
+  bed: sensor.ender_3_bed_temperature
+  camera: camera.ender_3
+  pause: button.ender_3_pause
+  resume: button.ender_3_resume
+  stop: button.ender_3_stop
+```
 
 ## Prerequisites
 
@@ -350,6 +373,18 @@ A paused Prusa MK4: Resume and Stop, the job preview, material and speed:
 |---|---|
 | <img src="https://raw.githubusercontent.com/juju35/ha-3d-printer-card/main/screenshots/mini-card-prusalink-light.png" alt="prusalink mini card" width="380"> | <img src="https://raw.githubusercontent.com/juju35/ha-3d-printer-card/main/screenshots/mini-card-prusalink.png" alt="prusalink mini card dark" width="380"> |
 
+### <img src="https://raw.githubusercontent.com/juju35/ha-3d-printer-card/main/images/creality.png" alt="" width="24"> Creality
+
+A Creality K2 Plus over its local WebSocket: time left and elapsed time, layers, the chamber, its fans and its CFS box (the slot in use outlined, the box's temperature and humidity):
+
+| Light | Dark |
+|---|---|
+| <img src="https://raw.githubusercontent.com/juju35/ha-3d-printer-card/main/screenshots/card-creality.png" alt="creality card" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-3d-printer-card/main/screenshots/card-creality-dark.png" alt="creality card dark" width="400"> |
+
+| Light | Dark |
+|---|---|
+| <img src="https://raw.githubusercontent.com/juju35/ha-3d-printer-card/main/screenshots/mini-card-creality-light.png" alt="creality mini card" width="380"> | <img src="https://raw.githubusercontent.com/juju35/ha-3d-printer-card/main/screenshots/mini-card-creality.png" alt="creality mini card dark" width="380"> |
+
 ### Narrow cards
 
 The full card in a narrow column (238 px) and the mini card at 6 columns of a phone's Sections view (170 px): the stage's picture turns 4:3, the remaining time goes under the percentage, the AMS spools go two by two and the status chip keeps its colored dot:
@@ -363,22 +398,22 @@ The full card in a narrow column (238 px) and the mini card at 6 columns of a ph
 
 ### Entity discovery
 
-The card reads the entity and device registries (`hass.entities`, `hass.devices`): every entity of a supported integration (its `platform`) is attached to its device, and recognized by its `translation_key` (Bambu Lab, PrusaLink, the OctoPrint state and file) or, for the integrations that have none, by its name (OctoPrint, Moonraker). A device with a state or progress entity is a printer; a Bambu Lab AMS or external spool (each a device of its own, linked to its printer) brings its trays, humidity or spool to its printer. On Moonraker, a Klipper `shutdown` or `error` wins over the print state. Entity ids and the Home Assistant language do not matter.
+The card reads the entity and device registries (`hass.entities`, `hass.devices`): every entity of a supported integration (its `platform`) is attached to its device, and recognized by its `translation_key` (Bambu Lab, PrusaLink, Creality, the OctoPrint state and file) or, for the integrations that have none, by its name (OctoPrint, Moonraker). A device with a state or progress entity is a printer; a Bambu Lab AMS or external spool (each a device of its own, linked to its printer) brings its trays, humidity or spool to its printer. A Creality CFS box is part of the printer's own device: its slots (three sensors each — filament, color and level left — paired by box and slot) become an AMS unit, the external filament the external spool. A printer of no supported integration is built from `entities` alone (with its `status` or `progress`), its states read with every supported integration's words. On Moonraker, a Klipper `shutdown` or `error` wins over the print state. Entity ids and the Home Assistant language do not matter.
 
 ### States
 
 Each integration's states are mapped to the card's phases, which set the chip, the icon color, the buttons and the animation:
 
-| Phase | Bambu Lab | OctoPrint | Moonraker | PrusaLink |
-|---|---|---|---|---|
-| Printing | `running` | `printing`, `printing_sd`, `finishing`, `resuming` | `printing` | `printing` |
-| Preparing | `prepare`, `slicing`, `init` | `starting`, `connecting`, `transferring_file` | (Klipper `startup`) | `busy` |
-| Paused | `pause` | `pausing`, `paused` | `paused` | `paused`; `attention` (needs attention) |
-| Finished | `finish` | — | `complete` | `finished` |
-| Failed / error | `failed` | `error`, `offline_after_error` | `error`, Klipper `error` | `error` |
-| Cancelled / stopping | — | `cancelling` | `cancelled` | `stopped` |
-| Idle | `idle` | `operational` | `standby` (Klipper `ready`) | `idle`, `ready` |
-| Offline | `offline`, unavailable | `offline`, unavailable | Klipper `shutdown` (over the print state), unavailable | unavailable |
+| Phase | Bambu Lab | OctoPrint | Moonraker | PrusaLink | Creality |
+|---|---|---|---|---|---|
+| Printing | `running` | `printing`, `printing_sd`, `finishing`, `resuming` | `printing` | `printing` | `printing` |
+| Preparing | `prepare`, `slicing`, `init` | `starting`, `connecting`, `transferring_file` | (Klipper `startup`) | `busy` | `processing`, `self-testing` |
+| Paused | `pause` | `pausing`, `paused` | `paused` | `paused`; `attention` (needs attention) | `paused` |
+| Finished | `finish` | — | `complete` | `finished` | `completed` |
+| Failed / error | `failed` | `error`, `offline_after_error` | `error`, Klipper `error` | `error` | `error` |
+| Cancelled / stopping | — | `cancelling` | `cancelled` | `stopped` | `stopped` |
+| Idle | `idle` | `operational` | `standby` (Klipper `ready`) | `idle`, `ready` | `idle` |
+| Offline | `offline`, unavailable | `offline`, unavailable | Klipper `shutdown` (over the print state), unavailable | unavailable | `off`, unavailable |
 
 ### Controls
 
@@ -437,7 +472,7 @@ Contributions for additional languages are welcome!
 
 ## Credits
 
-Bambu Lab and its logo are trademarks of Shenzhen Tuozhu Technology; OctoPrint and its logo belong to the OctoPrint project; Prusa and PrusaLink are trademarks of Prusa Research; Moonraker and Klipper belong to their projects. Moonraker has no logo of its own, so its badge shows the mark of the [Klipper logo](https://github.com/Klipper3d/klipper/blob/master/docs/img/klipper.svg) (without its word mark, unreadable at badge size). The PrusaLink word mark is unreadable at badge size too, so its badge shows a plain monogram: a white P on orange. Icons from [Material Design Icons](https://pictogrammers.com/library/mdi/). This project is not affiliated with any of them.
+Bambu Lab and its logo are trademarks of Shenzhen Tuozhu Technology; OctoPrint and its logo belong to the OctoPrint project; Prusa and PrusaLink are trademarks of Prusa Research; Moonraker and Klipper belong to their projects; Creality and its logo are trademarks of Shenzhen Creality 3D Technology. Moonraker has no logo of its own, so its badge shows the mark of the [Klipper logo](https://github.com/Klipper3d/klipper/blob/master/docs/img/klipper.svg) (without its word mark, unreadable at badge size). The PrusaLink word mark is unreadable at badge size too, so its badge shows a plain monogram: a white P on orange. Icons from [Material Design Icons](https://pictogrammers.com/library/mdi/). This project is not affiliated with any of them.
 
 ## License
 

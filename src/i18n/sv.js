@@ -58,7 +58,7 @@ export default {
   error_reported: "Skrivaren rapporterar ett fel",
   zoom_in: "Visa detaljer",
   zoom_out: "Kompakt vy",
-  no_device: "Ingen 3D-skrivare hittades. Är en integration som stöds (Bambu Lab, OctoPrint, Moonraker, PrusaLink) installerad?",
+  no_device: "Ingen 3D-skrivare hittades. Är en integration som stöds (Bambu Lab, OctoPrint, Moonraker, PrusaLink, Creality) installerad?",
   unknown_device: "3D-skrivaren hittades inte",
   no_registry: "Det här kortet kräver Home Assistant 2024.8 eller senare.",
   device: "3D-skrivare",

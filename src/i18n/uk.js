@@ -58,7 +58,7 @@ export default {
   error_reported: "Принтер повідомляє про помилку",
   zoom_in: "Показати подробиці",
   zoom_out: "Компактний вигляд",
-  no_device: "3D-принтер не знайдено. Чи встановлено підтримувану інтеграцію (Bambu Lab, OctoPrint, Moonraker, PrusaLink)?",
+  no_device: "3D-принтер не знайдено. Чи встановлено підтримувану інтеграцію (Bambu Lab, OctoPrint, Moonraker, PrusaLink, Creality)?",
   unknown_device: "3D-принтер не знайдено",
   no_registry: "Ця картка потребує Home Assistant 2024.8 або новішого.",
   device: "3D-принтер",

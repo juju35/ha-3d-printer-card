@@ -28,7 +28,7 @@ const click = (card, dataset, extra = []) => card._onClick({ composedPath: () =>
 test("every supported integration is found, with its main entities", () => {
   const m = pc.resolve(makeHass());
   const by = Object.fromEntries(m.printers.map((p) => [p.platform, p]));
-  assert.deepEqual(Object.keys(by).sort(), ["bambu_lab", "moonraker", "octoprint", "prusalink"]);
+  assert.deepEqual(Object.keys(by).sort(), ["bambu_lab", "ha_creality_ws", "moonraker", "octoprint", "prusalink"]);
   for (const p of Object.values(by)) {
     for (const key of ["status", "progress", "nozzle", "bed", "pause", "resume", "stop"]) assert.ok(p.e[key], `${p.platform}: ${key}`);
   }
@@ -40,6 +40,60 @@ test("every supported integration is found, with its main entities", () => {
   assert.equal(by.moonraker.e.camera, undefined, "the thumbnail is not taken as the camera");
   assert.equal(by.moonraker.e.light, "light.voron_2_4_caselight");
   assert.equal(by.prusalink.e.cover, "camera.prusa_mk4_preview");
+  assert.equal(by.ha_creality_ws.e.cover, "image.k2_plus_current_print_preview");
+  assert.equal(by.ha_creality_ws.e.nozzle_target, "number.k2_plus_nozzle_target");
+  assert.equal(by.ha_creality_ws.e.fanctl_cooling, "fan.k2_plus_model_fan");
+});
+
+test("the Creality CFS becomes an AMS unit, each slot read from its three sensors (#46)", () => {
+  const hass = makeHass();
+  const k2 = pc.resolve(hass).printers.find((p) => p.platform === "ha_creality_ws");
+  assert.equal(k2.ams.length, 1);
+  assert.equal(k2.ams[0].name, "CFS 1");
+  assert.equal(k2.ams[0].e.humidity, "sensor.k2_plus_cfs_box_1_humidity");
+  assert.deepEqual(plain(k2.ams[0].trays), [1, 2, 3, 4].map((n) => `sensor.k2_plus_cfs_box_1_slot_${n}_filament`));
+  assert.deepEqual(plain(k2.spools), ["sensor.k2_plus_cfs_external_filament"]);
+  const t1 = pc.trayState(hass.states, k2, k2.ams[0].trays[0]);
+  assert.deepEqual(plain(t1.attributes), { type: "PLA", color: "#1e1e1e", remain: 72, active: true, empty: false });
+  assert.equal(t1.state, "Hyper PLA");
+  assert.equal(pc.trayState(hass.states, k2, k2.ams[0].trays[3]).attributes.empty, true);
+  const h = html(newCard({ device: "K2 Plus", collapsed: [] }));
+  assert.match(h, /CFS 1/);
+  assert.match(h, /PETG/);
+  assert.match(h, /88 %/);
+  assert.match(h, /cable_clip/);
+  assert.match(h, /Layer 57 \/ 168/);
+});
+
+test("Creality's states map to the card's phases", () => {
+  const phase = (state) => pc.phaseOf({ platform: "ha_creality_ws", e: { status: "s" } }, { s: { state } });
+  assert.equal(phase("printing"), "printing");
+  assert.equal(phase("processing"), "preparing");
+  assert.equal(phase("self-testing"), "preparing");
+  assert.equal(phase("completed"), "finished");
+  assert.equal(phase("stopped"), "cancelled");
+  assert.equal(phase("off"), "offline");
+});
+
+test("a printer of any integration is built from `entities` alone (#46)", () => {
+  const hass = makeHass();
+  hass.devices = { ...hass.devices, other: { id: "other", name: "Shop printer", model: "Ender 3", name_by_user: null } };
+  const config = { device: "other", entities: { status: "sensor.voron_2_4_current_print_state", progress: "sensor.voron_2_4_progress" } };
+  const { dev } = pc.findPrinter(hass, config);
+  assert.equal(dev.platform, "generic");
+  assert.equal(dev.name, "Shop printer");
+  assert.equal(dev.model, "Ender 3");
+  assert.equal(pc.phaseOf(dev, hass.states), "printing");
+  const h = html(newCard(config, hass));
+  assert.match(h, /Shop printer/);
+  assert.match(h, /23/);
+  assert.doesNotMatch(h, /href=""/);
+  // Without its status or progress, still an unknown device.
+  assert.equal(pc.findPrinter(hass, { device: "other" }).error, "unknown_device");
+  // No supported printer at all: built all the same.
+  const empty = { ...hass, entities: {} };
+  assert.equal(pc.findPrinter(empty, config).dev.name, "Shop printer");
+  assert.equal(pc.findPrinter(empty, {}).error, "no_device");
 });
 
 test("the Bambu Lab AMS is merged into its printer, with its trays in order", () => {
