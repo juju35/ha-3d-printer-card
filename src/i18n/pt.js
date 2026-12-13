@@ -124,6 +124,8 @@ export default {
   fan_aux: "Ventoinha auxiliar",
   fan_chamber: "Ventoinha da câmara",
   fan_exhaust: "Ventoinha de exaustão",
+  fan_heatbreak: "Ventoinha do hotend",
+  flow: "Fluxo",
   door_open: "Porta aberta",
   top_cover_open: "Tampa superior aberta",
   usage_hours: "{n} h de impressão",

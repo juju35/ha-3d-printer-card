@@ -124,6 +124,8 @@ export default {
   fan_aux: "Вспомогательный вентилятор",
   fan_chamber: "Вентилятор камеры",
   fan_exhaust: "Вытяжной вентилятор",
+  fan_heatbreak: "Вентилятор хотэнда",
+  flow: "Поток",
   door_open: "Дверца открыта",
   top_cover_open: "Верхняя крышка открыта",
   usage_hours: "{n} ч печати",

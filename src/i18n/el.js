@@ -124,6 +124,8 @@ export default {
   fan_aux: "Βοηθητικός ανεμιστήρας",
   fan_chamber: "Ανεμιστήρας θαλάμου",
   fan_exhaust: "Ανεμιστήρας εξαγωγής",
+  fan_heatbreak: "Ανεμιστήρας hotend",
+  flow: "Ροή",
   door_open: "Πόρτα ανοιχτή",
   top_cover_open: "Άνω κάλυμμα ανοιχτό",
   usage_hours: "{n} ώρες εκτύπωσης",

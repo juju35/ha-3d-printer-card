@@ -124,6 +124,8 @@ export default {
   fan_aux: "Hjälpfläkt",
   fan_chamber: "Kammarfläkt",
   fan_exhaust: "Utsugsfläkt",
+  fan_heatbreak: "Hotend-fläkt",
+  flow: "Flöde",
   door_open: "Lucka öppen",
   top_cover_open: "Topplock öppet",
   usage_hours: "{n} h utskrift",

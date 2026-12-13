@@ -125,6 +125,8 @@ export default {
   fan_aux: "Auxiliary fan",
   fan_chamber: "Chamber fan",
   fan_exhaust: "Exhaust fan",
+  fan_heatbreak: "Hotend fan",
+  flow: "Flow",
   door_open: "Door open",
   top_cover_open: "Top cover open",
   usage_hours: "{n} h of printing",

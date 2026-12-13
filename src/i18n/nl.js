@@ -124,6 +124,8 @@ export default {
   fan_aux: "Hulpventilator",
   fan_chamber: "Kamerventilator",
   fan_exhaust: "Afzuigventilator",
+  fan_heatbreak: "Hotend-ventilator",
+  flow: "Doorstroming",
   door_open: "Deur open",
   top_cover_open: "Bovenklep open",
   usage_hours: "{n} u printen",

@@ -124,6 +124,8 @@ export default {
   fan_aux: "Wentylator pomocniczy",
   fan_chamber: "Wentylator komory",
   fan_exhaust: "Wentylator wyciągowy",
+  fan_heatbreak: "Wentylator hotendu",
+  flow: "Przepływ",
   door_open: "Drzwi otwarte",
   top_cover_open: "Górna pokrywa otwarta",
   usage_hours: "{n} h drukowania",

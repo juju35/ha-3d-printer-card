@@ -83,6 +83,11 @@ export const KEYS = {
     drying: "drying",
     remaining_drying_time: "drying_left",
     drying_temperature: "drying_temp",
+    heatbreak_fan_speed: "fan_heatbreak",
+    // The targets that can be set (number entities): a press on the temperature opens them.
+    target_nozzle_temperature: "nozzle_set",
+    target_bed_temperature: "bed_set",
+    target_chamber_temperature: "chamber_set",
   },
   octoprint: { status: "status", file_name: "file" },
   moonraker: {},
@@ -103,6 +108,9 @@ export const KEYS = {
     continue_job: "continue",
     print_speed: "speed",
     material: "material",
+    print_flow: "flow",
+    fan_print: "fan_cooling",
+    fan_hotend: "fan_heatbreak",
   },
   // Creality K1 / K2 / Hi / 3V3 over their local WebSocket. The CFS slots (three sensors each: filament, color,
   // percent) are collected per box in resolve.
@@ -124,6 +132,10 @@ export const KEYS = {
     real_time_speed: "speed",
     // The speed as a percentage, used when the speed in mm/s (disabled by default) is not there (see resolve).
     feedrate_pct: "speed_pct",
+    // The speed mode (silent / standard / sport / ludicrous, as a percentage) and the flow, both set from the card.
+    print_tuning_pct: "speed_set",
+    flowrate_pct: "flow",
+    flow_rate_pct: "flow_set",
     filament_status: "runout",
     current_object: "object",
     printer_camera: "camera",
@@ -189,6 +201,10 @@ export const NAMES = {
     ["sensor", /(^| )filename$/, "file"],
     ["sensor", /filament used$/, "length"],
     ["sensor", /print speed$/, "speed"],
+    ["sensor", /print duration$/, "elapsed"],
+    // Klipper's part cooling fan ([fan]): named "Fan Speed" after the device's name only (other fans carry their own name).
+    ["sensor", /^fan speed$/, "fan_cooling"],
+    ["number", /^fan speed$/, "fanctl_cooling"],
     ["button", /pause print$/, "pause"],
     ["button", /resume print$/, "resume"],
     ["button", /cancel print$/, "stop"],
@@ -214,10 +230,16 @@ export const KEY_DOMAINS = {
   door: ["binary_sensor"],
   top_cover: ["binary_sensor"],
   drying: ["binary_sensor"],
-  fanctl_cooling: ["fan"],
-  fanctl_aux: ["fan"],
-  fanctl_chamber: ["fan"],
-  fanctl_exhaust: ["fan"],
+  fanctl_cooling: ["fan", "number"],
+  fanctl_aux: ["fan", "number"],
+  fanctl_chamber: ["fan", "number"],
+  fanctl_exhaust: ["fan", "number"],
+  nozzle_set: ["number"],
+  bed_set: ["number"],
+  chamber_set: ["number"],
+  speed_set: ["number"],
+  flow_set: ["number"],
+  fan_heatbreak: ["sensor"],
 };
 
 // The printer's fans: [name, speed sensor key, fan entity key] (the fan entity, when there is one, opens its controls).
@@ -226,7 +248,10 @@ export const FANS = [
   ["fan_aux", "fan_aux", "fanctl_aux"],
   ["fan_chamber", "fan_chamber", "fanctl_chamber"],
   ["fan_exhaust", "fan_exhaust", "fanctl_exhaust"],
+  ["fan_heatbreak", "fan_heatbreak", null],
 ];
+// Creality's speed modes and the speed (percentage) each one sets.
+export const CREALITY_SPEEDS = { silent: 50, standard: 100, sport: 130, ludicrous: 160 };
 
 // State of the status entity → phase of the printer, per integration.
 export const PHASES = {

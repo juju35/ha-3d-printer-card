@@ -124,6 +124,8 @@ export default {
   fan_aux: "Pomocný ventilátor",
   fan_chamber: "Ventilátor komory",
   fan_exhaust: "Odsávací ventilátor",
+  fan_heatbreak: "Ventilátor hotendu",
+  flow: "Průtok",
   door_open: "Dvířka otevřena",
   top_cover_open: "Horní kryt otevřen",
   usage_hours: "{n} h tisku",

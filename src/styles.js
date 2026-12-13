@@ -2,7 +2,7 @@
 // Styles
 // ---------------------------------------------------------------------------
 import { ICONS } from "./core.js";
-import { brandOf, DEFAULT_COLLAPSED, FANS, JOB_PHASES, PHASE_CLASS, RING_ANIM, SECTIONS } from "./integrations.js";
+import { brandOf, CREALITY_SPEEDS, DEFAULT_COLLAPSED, FANS, JOB_PHASES, PHASE_CLASS, RING_ANIM, SECTIONS } from "./integrations.js";
 import { ago, clamp, esc, filamentColor, fmtClock, fmtHours, fmtNum, fmtTemp, fmtUnit, hoursOf, intlLocale, num, pretty, svgIcon, t, valid } from "./helpers.js";
 import { findPrinter, phaseOf, resolve, trayState } from "./registry-based-resolution.js";
 import { BADGES, printerSvg, ringSvg, spoolSvg } from "./printer-picture.js";
@@ -793,6 +793,13 @@ export class PrinterBase extends HTMLElement {
     return id ? this._hass.states[id] : undefined;
   }
 
+  // The entity a press on a temperature opens: the target to set (a number entity: Bambu Lab, Creality, Moonraker),
+  // else the temperature itself.
+  _tempEntity(dev, cur) {
+    const target = dev.e[`${cur}_target`];
+    return dev.e[`${cur}_set`] || (String(target).startsWith("number.") ? target : null) || dev.e[cur];
+  }
+
   // A filament slot or external spool, read as a Bambu Lab tray whatever the integration (see trayState).
   _tray(dev, id) {
     return id ? trayState(this._hass.states, dev, id) : undefined;
@@ -1001,6 +1008,9 @@ export class PrinterBase extends HTMLElement {
     }
     if (action === "speed" && entity && el.dataset.option) {
       return this._call("select", "select_option", { entity_id: entity, option: el.dataset.option });
+    }
+    if (action === "speed" && entity && el.dataset.value) {
+      return this._call("number", "set_value", { entity_id: entity, value: Number(el.dataset.value) });
     }
     if (action === "light" && entity) {
       return this._call(entity.split(".")[0], "toggle", { entity_id: entity });
@@ -1470,7 +1480,7 @@ export class PrinterCard extends PrinterBase {
       if (!s) return null;
       const tv = num(this._s(dev.e[target]));
       const side = cur === "nozzle_left" ? "L " : cur === "nozzle_right" ? "R " : "";
-      return { key: cur, id: dev.e[cur], side, text: fmtTemp(s, locale), sub: tv !== null && tv > 0 ? `/ ${fmtTemp(this._s(dev.e[target]), locale)}` : "" };
+      return { key: cur, id: this._tempEntity(dev, cur), side, text: fmtTemp(s, locale), sub: tv !== null && tv > 0 ? `/ ${fmtTemp(this._s(dev.e[target]), locale)}` : "" };
     };
     const nozzles = (dev.e.nozzle ? [["nozzle", "nozzle_target"]] : [["nozzle_left", "nozzle_left_target"], ["nozzle_right", "nozzle_right_target"]]).map(([a, b]) => temp(a, b)).filter(Boolean);
     const bed = temp("bed", "bed_target");
@@ -1563,6 +1573,12 @@ export class PrinterCard extends PrinterBase {
   // The printer's fans: their speed, the icon turning faster with it; a press opens the fan (its controls) or its sensor.
   _fanTiles(dev) {
     const tiles = FANS.map(([label, sensor, fan]) => {
+      // A fan read in revolutions per minute (PrusaLink): its rpm, the icon turning at a steady pace.
+      const rpm = this._s(dev.e[sensor]);
+      if (rpm?.attributes?.unit_of_measurement === "rpm" && num(rpm) !== null) {
+        const v = num(rpm);
+        return this._tile(dev.e[sensor], ICONS.fan, this._t(label), `${esc(fmtNum(Math.round(v), this._locale(), 0))} rpm`, `fan${v > 0 ? " on" : ""}`, "", v > 0 ? "--spin:1s" : "");
+      }
       const pct = this._fanPct(dev, sensor, fan);
       if (pct === null) return "";
       const on = pct > 0;
@@ -1577,6 +1593,8 @@ export class PrinterCard extends PrinterBase {
     const v = num(this._s(dev.e[sensor]));
     if (v !== null) return v;
     const fs = this._s(dev.e[fan]);
+    // A fan set as a number (Moonraker): its value, in percent.
+    if (String(dev.e[fan]).startsWith("number.")) return num(fs);
     if (!fs || !["on", "off"].includes(fs.state)) return null;
     const p = Number(fs.attributes?.percentage);
     return fs.state === "off" ? 0 : Number.isFinite(p) ? p : 100;
@@ -1621,6 +1639,20 @@ export class PrinterCard extends PrinterBase {
     } else if (dev.platform === "bambu_lab" && valid(sensor) && PROFILES.includes(String(sensor.state).toLowerCase())) {
       options = PROFILES;
       current = sensor.state;
+    } else if (dev.e.speed_set && this._s(dev.e.speed_set)) {
+      // Creality: the speed mode is a percentage (number entity); a mode sets its percentage. The speed itself stays a tile.
+      const set = this._s(dev.e.speed_set);
+      const v = num(set);
+      options = Object.keys(CREALITY_SPEEDS);
+      current = options.find((o) => CREALITY_SPEEDS[o] === Math.round(v ?? -1)) ?? "";
+      editable = valid(set) && !this._offline();
+      const buttons = options.map((o) => {
+        const on = o === current;
+        const act = editable ? ` data-action="speed" data-entity="${esc(dev.e.speed_set)}" data-value="${CREALITY_SPEEDS[o]}"` : " disabled";
+        const label = this._t(`speed_${o}`);
+        return `<button class="sopt${on ? " on" : ""}"${act} aria-pressed="${on}" title="${esc(`${label} · ${CREALITY_SPEEDS[o]} %`)}">${esc(label)}</button>`;
+      });
+      return `<div class="speed-block"><div class="speed${editable ? "" : " ro"}" role="group" aria-label="${esc(this._t("speed"))}">${buttons.join("")}</div></div>`;
     } else return "";
     this._speedShown = true;
     const cur = String(current).toLowerCase();
@@ -1836,7 +1868,7 @@ export class PrinterCard extends PrinterBase {
       const tg = this._s(dev.e[target]);
       const tv = num(tg);
       const heating = tv !== null && tv > 0;
-      tiles.push(this._tile(dev.e[cur], icon, this._t(label), `${esc(fmtTemp(s, locale))}${heating ? ` <small>/ ${esc(fmtTemp(tg, locale))}</small>` : ""}`, heating ? "active" : ""));
+      tiles.push(this._tile(this._tempEntity(dev, cur), icon, this._t(label), `${esc(fmtTemp(s, locale))}${heating ? ` <small>/ ${esc(fmtTemp(tg, locale))}</small>` : ""}`, heating ? "active" : ""));
     }
     // The smart plug's power and current (power_entity's device, or `entities`).
     const w = num(this._s(dev.e.power_w));
@@ -1920,6 +1952,9 @@ export class PrinterCard extends PrinterBase {
       const text = u === "%" && v !== null ? `${Math.round(v)} %` : u && v !== null ? `${fmtUnit(Math.round(v), "millimeter-per-second", locale)}` : this._fmtState(speed);
       tiles.push(this._tile(dev.e.speed, ICONS.speed, this._t("speed"), esc(u === "mm/s" || u === "%" || !u ? text : `${Math.round(v ?? 0)} ${u}`)));
     }
+    // The flow (PrusaLink, Creality): a press opens the flow to set when there is one.
+    const flow = num(this._s(dev.e.flow) || this._s(dev.e.flow_set));
+    if (flow !== null) tiles.push(this._tile(dev.e.flow_set || dev.e.flow, ICONS.flow, this._t("flow"), `${Math.round(flow)} %`));
     // The nozzle fitted (diameter and type) and the build plate.
     // On a dual-nozzle printer, the diameter of the nozzle in use.
     const side = this._s(dev.e.active_nozzle)?.state;

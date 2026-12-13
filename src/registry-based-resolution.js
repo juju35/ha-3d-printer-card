@@ -15,8 +15,16 @@ export const keyOf = (hass, e, domain) => {
   if (byKey) return byKey;
   if (e.platform === "bambu_lab" && e.translation_key === "tray") return "#tray";
   if (e.platform === "bambu_lab" && e.translation_key === "external_spool") return "#spool";
-  for (const [d, re, key] of NAMES[e.platform] || []) {
-    if (d === domain && namesOf(hass, e).some((n) => re.test(n))) return key;
+  if (NAMES[e.platform]) {
+    // Each name, and the same without the device's name in front (Moonraker names its entities after the device).
+    const dn = String(hass.devices?.[e.device_id]?.name_by_user || hass.devices?.[e.device_id]?.name || "")
+      .toLowerCase()
+      .replace(/[_\s]+/g, " ")
+      .trim();
+    const names = namesOf(hass, e).flatMap((n) => (dn && n.startsWith(`${dn} `) ? [n, n.slice(dn.length + 1)] : [n]));
+    for (const [d, re, key] of NAMES[e.platform]) {
+      if (d === domain && names.some((n) => re.test(n))) return key;
+    }
   }
   // Any other light of the printer (Moonraker LEDs, Bambu Lab heatbed light) only when it names none of its own.
   if (domain === "light") return "#light";

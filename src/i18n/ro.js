@@ -124,6 +124,8 @@ export default {
   fan_aux: "Ventilator auxiliar",
   fan_chamber: "Ventilator cameră",
   fan_exhaust: "Ventilator de evacuare",
+  fan_heatbreak: "Ventilator hotend",
+  flow: "Debit",
   door_open: "Ușă deschisă",
   top_cover_open: "Capac superior deschis",
   usage_hours: "{n} h de imprimare",

@@ -124,6 +124,8 @@ export default {
   fan_aux: "Ventilateur auxiliaire",
   fan_chamber: "Ventilateur de chambre",
   fan_exhaust: "Ventilateur d'extraction",
+  fan_heatbreak: "Ventilateur de la tête",
+  flow: "Débit",
   door_open: "Porte ouverte",
   top_cover_open: "Capot supérieur ouvert",
   usage_hours: "{n} h d'impression",

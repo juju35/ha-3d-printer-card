@@ -72,6 +72,30 @@ test("the Creality CFS becomes an AMS unit, each slot read from its three sensor
   assert.match(html(newCard({ device: "K2 Plus" }, makeHass({ "sensor.k2_plus_filament_status": { state: "runout" } }))), /Filament run out/);
 });
 
+test("each brand's extra data and controls: fans, flow, targets to set, Creality speed modes", () => {
+  const by = Object.fromEntries(pc.resolve(makeHass()).printers.map((p) => [p.platform, p]));
+  assert.equal(by.moonraker.e.fan_cooling, "sensor.voron_2_4_fan_speed", "Klipper's part fan, not the hotend fan");
+  assert.equal(by.moonraker.e.fanctl_cooling, "number.voron_2_4_fan_speed_2");
+  assert.equal(by.moonraker.e.elapsed, "sensor.voron_2_4_print_duration");
+  assert.equal(by.prusalink.e.fan_heatbreak, "sensor.prusa_mk4_hotend_fan");
+  assert.equal(by.bambu_lab.e.bed_set, "number.x1_carbon_bed_target");
+  // PrusaLink fans in rpm, the flow.
+  const prusa = html(newCard({ device: "Prusa MK4", collapsed: [] }));
+  assert.match(prusa, /5,200 rpm/);
+  assert.match(prusa, /Flow/);
+  assert.match(prusa, /95 %/);
+  // A press on a temperature opens its target to set (a number entity).
+  const voron = html(newCard({ device: "Voron 2.4", collapsed: [] }));
+  assert.match(voron, /data-entity="number\.voron_2_4_extruder_target"/);
+  assert.match(voron, /Part cooling/);
+  // Creality: the speed modes set the speed percentage, the current one (130 %) lit.
+  const hass = makeHass();
+  const card = newCard({ device: "K2 Plus", collapsed: [] }, hass);
+  assert.match(html(card), /class="sopt on"[^>]*data-value="130"/);
+  click(card, { action: "speed", entity: "number.k2_plus_print_tuning", value: "160" });
+  assert.deepEqual(hass.calls.at(-1), ["number", "set_value", { entity_id: "number.k2_plus_print_tuning", value: 160 }]);
+});
+
 test("Creality models are drawn as themselves", () => {
   const kinds = { "CR-K1": "k1", K1C: "k1c", "K1 SE": "k1se", "CR-K1 Max": "k1max", K2: "k2", "K2 Pro": "k2pro", "K2 Plus": "k2plus", F008: "k2plus", "Ender-3 V3": "e3v3", "Ender 3 V3 KE": "e3v3ke", "Ender-3 V3 Plus": "e3v3plus", "Creality Hi": "hi", "Something else": null };
   for (const [model, kind] of Object.entries(kinds)) assert.equal(pc.crealityModel(model), kind, model);

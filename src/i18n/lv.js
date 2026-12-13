@@ -124,6 +124,8 @@ export default {
   fan_aux: "Palīgventilators",
   fan_chamber: "Kameras ventilators",
   fan_exhaust: "Izplūdes ventilators",
+  fan_heatbreak: "Hotend ventilators",
+  flow: "Plūsma",
   door_open: "Durvis atvērtas",
   top_cover_open: "Augšējais vāks atvērts",
   usage_hours: "{n} h drukāšanas",

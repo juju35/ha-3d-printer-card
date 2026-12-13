@@ -55,6 +55,9 @@ bambu("sensor.x1_carbon_wi_fi_signal", "wifi_signal", "-52", { unit_of_measureme
 bambu("binary_sensor.x1_carbon_online", "online", "on", { device_class: "connectivity" });
 bambu("binary_sensor.x1_carbon_door", "door_open", "off", { device_class: "door" });
 bambu("sensor.x1_carbon_cooling_fan", "cooling_fan_speed", "80", { unit_of_measurement: "%" });
+bambu("sensor.x1_carbon_heatbreak_fan", "heatbreak_fan_speed", "100", { unit_of_measurement: "%" });
+bambu("number.x1_carbon_nozzle_target", "target_nozzle_temperature", "220", { unit_of_measurement: "°C" });
+bambu("number.x1_carbon_bed_target", "target_bed_temperature", "55", { unit_of_measurement: "°C" });
 bambu("sensor.x1_carbon_aux_fan", "aux_fan_speed", "40", { unit_of_measurement: "%" });
 bambu("sensor.x1_carbon_chamber_fan", "chamber_fan_speed", "0", { unit_of_measurement: "%" });
 bambu("fan.x1_carbon_cooling_fan", "cooling_fan", "on", { percentage: 80 });
@@ -233,6 +236,10 @@ moon("chamber_temperature", "sensor", "Chamber Temperature", "47.2", { unit_of_m
 moon("filename", "sensor", "Filename", "fan_duct_v3.gcode");
 moon("filament_used", "sensor", "Filament Used", "4.21", { unit_of_measurement: "m" });
 moon("print_speed", "sensor", "Print Speed", "150", { unit_of_measurement: "mm/s" });
+moon("print_duration", "sensor", "Print Duration", "52", { unit_of_measurement: "min", device_class: "duration" });
+moon("fan_speed", "sensor", "Fan Speed", "60", { unit_of_measurement: "%" });
+moon("fan_speed_2", "number", "Fan Speed", "60", { unit_of_measurement: "%" });
+moon("hotend_fan_speed", "sensor", "Hotend Fan Speed", "100", { unit_of_measurement: "%" });
 moon("pause_print", "button", "Pause Print", "unknown");
 moon("resume_print", "button", "Resume Print", "unknown");
 moon("cancel_print", "button", "Cancel Print", "unknown");
@@ -253,6 +260,9 @@ prusa("sensor.prusa_mk4_heatbed_target_temperature", "heatbed_target_temperature
 prusa("sensor.prusa_mk4_filename", "filename", "cable_clip.bgcode");
 prusa("sensor.prusa_mk4_material", "material", "PETG");
 prusa("sensor.prusa_mk4_print_speed", "print_speed", "100", { unit_of_measurement: "%" });
+prusa("sensor.prusa_mk4_print_flow", "print_flow", "95", { unit_of_measurement: "%" });
+prusa("sensor.prusa_mk4_print_fan", "fan_print", "0", { unit_of_measurement: "rpm" });
+prusa("sensor.prusa_mk4_hotend_fan", "fan_hotend", "5200", { unit_of_measurement: "rpm" });
 prusa("button.prusa_mk4_pause_job", "pause_job", "unavailable");
 prusa("button.prusa_mk4_resume_job", "resume_job", "unknown");
 prusa("button.prusa_mk4_cancel_job", "cancel_job", "unknown");
@@ -277,6 +287,9 @@ crea("number.k2_plus_chamber_target", "chamber_target", "0", { unit_of_measureme
 crea("sensor.k2_plus_used_material_length", "used_material_length", "3.84", { unit_of_measurement: "m" });
 crea("sensor.k2_plus_print_speed", "real_time_speed", "214", { unit_of_measurement: "mm/s" });
 crea("sensor.k2_plus_feedrate", "feedrate_pct", "100", { unit_of_measurement: "%" });
+crea("number.k2_plus_print_tuning", "print_tuning_pct", "130", { unit_of_measurement: "%" });
+crea("sensor.k2_plus_flowrate", "flowrate_pct", "100", { unit_of_measurement: "%" });
+crea("number.k2_plus_flow_rate", "flow_rate_pct", "100", { unit_of_measurement: "%" });
 crea("sensor.k2_plus_expected_material_weight", "expected_material_weight", "18.6", { unit_of_measurement: "g" });
 crea("sensor.k2_plus_filament_status", "filament_status", "normal");
 crea("sensor.k2_plus_current_object", "current_object", "clip_2.stl");

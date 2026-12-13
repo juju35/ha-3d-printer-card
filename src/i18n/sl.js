@@ -124,6 +124,8 @@ export default {
   fan_aux: "Pomožni ventilator",
   fan_chamber: "Ventilator komore",
   fan_exhaust: "Odvodni ventilator",
+  fan_heatbreak: "Ventilator vroče šobe",
+  flow: "Pretok",
   door_open: "Vrata odprta",
   top_cover_open: "Zgornji pokrov odprt",
   usage_hours: "{n} h tiskanja",

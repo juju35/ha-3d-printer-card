@@ -124,6 +124,8 @@ export default {
   fan_aux: "Segédventilátor",
   fan_chamber: "Kamraventilátor",
   fan_exhaust: "Elszívó ventilátor",
+  fan_heatbreak: "Hotend ventilátor",
+  flow: "Áramlás",
   door_open: "Ajtó nyitva",
   top_cover_open: "Felső fedél nyitva",
   usage_hours: "{n} óra nyomtatás",

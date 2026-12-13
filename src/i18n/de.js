@@ -124,6 +124,8 @@ export default {
   fan_aux: "Zusatzlüfter",
   fan_chamber: "Bauraumlüfter",
   fan_exhaust: "Abluftlüfter",
+  fan_heatbreak: "Hotend-Lüfter",
+  flow: "Fluss",
   door_open: "Tür offen",
   top_cover_open: "Obere Abdeckung offen",
   usage_hours: "{n} h Druckzeit",

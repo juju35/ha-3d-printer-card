@@ -124,6 +124,8 @@ export default {
   fan_aux: "Ventola ausiliaria",
   fan_chamber: "Ventola camera",
   fan_exhaust: "Ventola di scarico",
+  fan_heatbreak: "Ventola hotend",
+  flow: "Flusso",
   door_open: "Sportello aperto",
   top_cover_open: "Coperchio superiore aperto",
   usage_hours: "{n} h di stampa",

@@ -124,6 +124,8 @@ export default {
   fan_aux: "Помощен вентилатор",
   fan_chamber: "Вентилатор на камерата",
   fan_exhaust: "Изпускателен вентилатор",
+  fan_heatbreak: "Вентилатор на хотенда",
+  flow: "Поток",
   door_open: "Вратата е отворена",
   top_cover_open: "Горният капак е отворен",
   usage_hours: "{n} ч печат",

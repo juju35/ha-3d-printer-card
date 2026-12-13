@@ -124,6 +124,8 @@ export default {
   fan_aux: "Hjælpeblæser",
   fan_chamber: "Kammerblæser",
   fan_exhaust: "Udsugningsblæser",
+  fan_heatbreak: "Hotend-blæser",
+  flow: "Flow",
   door_open: "Dør åben",
   top_cover_open: "Toplåg åbent",
   usage_hours: "{n} t printning",
