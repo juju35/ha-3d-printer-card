@@ -56,6 +56,8 @@ export default {
   confirm_power_off: "{name} uitschakelen?",
   confirm_power_off_job: "{name} uitschakelen? De lopende print gaat verloren.",
   error_reported: "De printer meldt een fout",
+  filament_runout: "Filament op",
+  current_object: "Huidig object",
   zoom_in: "Details tonen",
   zoom_out: "Compacte weergave",
   no_device: "Geen 3D-printer gevonden. Is een ondersteunde integratie (Bambu Lab, OctoPrint, Moonraker, PrusaLink, Creality) geïnstalleerd?",

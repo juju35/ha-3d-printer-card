@@ -56,6 +56,8 @@ export default {
   confirm_power_off: "Oprești {name}?",
   confirm_power_off_job: "Oprești {name}? Imprimarea în curs se va pierde.",
   error_reported: "Imprimanta raportează o eroare",
+  filament_runout: "Filament epuizat",
+  current_object: "Obiect curent",
   zoom_in: "Afișează detalii",
   zoom_out: "Vizualizare compactă",
   no_device: "Nu s-a găsit nicio imprimantă 3D. Este instalată o integrare compatibilă (Bambu Lab, OctoPrint, Moonraker, PrusaLink, Creality)?",

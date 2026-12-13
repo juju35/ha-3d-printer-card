@@ -56,6 +56,8 @@ export default {
   confirm_power_off: "Sluk {name}?",
   confirm_power_off_job: "Sluk {name}? Den igangværende udskrift går tabt.",
   error_reported: "Printeren rapporterer en fejl",
+  filament_runout: "Filament opbrugt",
+  current_object: "Aktuelt objekt",
   zoom_in: "Vis detaljer",
   zoom_out: "Kompakt visning",
   no_device: "Ingen 3D-printer fundet. Er en understøttet integration (Bambu Lab, OctoPrint, Moonraker, PrusaLink, Creality) installeret?",

@@ -56,6 +56,8 @@ export default {
   confirm_power_off: "Turn {name} off?",
   confirm_power_off_job: "Turn {name} off? The print under way will be lost.",
   error_reported: "The printer reports an error",
+  filament_runout: "Filament run out",
+  current_object: "Current object",
   zoom_in: "Show details",
   zoom_out: "Compact view",
   no_device: "No 3D printer found. Is a supported integration (Bambu Lab, OctoPrint, Moonraker, PrusaLink, Creality) installed?",

@@ -56,6 +56,8 @@ export default {
   confirm_power_off: "¿Apagar {name}?",
   confirm_power_off_job: "¿Apagar {name}? La impresión en curso se perderá.",
   error_reported: "La impresora informa de un error",
+  filament_runout: "Filamento agotado",
+  current_object: "Objeto actual",
   zoom_in: "Mostrar detalles",
   zoom_out: "Vista compacta",
   no_device: "No se encontró ninguna impresora 3D. ¿Está instalada una integración compatible (Bambu Lab, OctoPrint, Moonraker, PrusaLink, Creality)?",

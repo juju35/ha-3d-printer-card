@@ -2,6 +2,7 @@
 // Model picture: each Bambu Lab printer drawn as it stands on the desk, the live data placed on it
 // ---------------------------------------------------------------------------
 import { esc } from "./helpers.js";
+import { CREALITY_KINDS, crealitySvg } from "./creality-picture.js";
 
 // The Bambu Lab model of a device (its registry model: "A1", "A1 Mini", "P1S", "X1C", "X1E", "H2D"…) → the drawing
 // that looks like it, null for a model the card does not draw (the generic printer stays).
@@ -22,7 +23,7 @@ export const bambuModel = (model) => {
 export const OPEN_MODELS = new Set(["a1", "a1mini"]);
 
 // Colors of the drawings: the printer keeps its own colors whatever the theme, as on the desk.
-const MC = {
+export const MC = {
   frame: "#2f343b",
   frameX1: "#1d2024",
   edge: "#41474f",
@@ -37,17 +38,18 @@ const MC = {
 };
 
 // The printer's screen with its text: the status (shrunk to fit the screen when it is long).
-const mScreen = (x, y, w, h, text) => {
+export const mScreen = (x, y, w, h, text) => {
   const size = Math.min(9, h * 0.55);
   const fit = String(text).length * size * 0.62 > w - 8 ? ` textLength="${w - 8}" lengthAdjust="spacingAndGlyphs"` : "";
   return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="${MC.screen}" stroke="#555b63" stroke-width="1"/><text class="mscreen" x="${x + w / 2}" y="${y + h / 2 + size * 0.36}" text-anchor="middle" font-size="${size}" font-weight="600" fill="#5ee39a"${fit}>${esc(text)}</text>`;
 };
-const mFeet = (x1, x2) => `<rect x="${x1}" y="230" width="18" height="4" rx="2" fill="#1a1d21"/><rect x="${x2 - 18}" y="230" width="18" height="4" rx="2" fill="#1a1d21"/>`;
+export const mFeet = (x1, x2) => `<rect x="${x1}" y="230" width="18" height="4" rx="2" fill="#1a1d21"/><rect x="${x2 - 18}" y="230" width="18" height="4" rx="2" fill="#1a1d21"/>`;
 
 // The toolhead (Bambu Lab style): body, front cover with its fan, status strip, nozzle(s) and the glowing tip.
 // `o.fan`: the part cooling fan in percent (its blades turn faster with it); `o.dual` / `o.active`: two nozzles, the one in
 // use ("left" or "right") lit, the other one dimmed.
-const mToolhead = (cx, y, dark, o) => {
+export const mToolhead = (cx, y, dark, o) => {
+  const accent = o.accent || MC.green;
   const nozzles = o.dual ? [["left", cx - 8.5], ["right", cx + 8.5]] : [["", cx]];
   const fan = Number(o.fan) > 0 ? ` style="--mspin:${Math.round((60 / Math.min(100, Number(o.fan))) * 100) / 100}s"` : "";
   const blade = dark ? "#666" : "#9aa1a8";
@@ -55,7 +57,7 @@ const mToolhead = (cx, y, dark, o) => {
     <rect x="${cx - 15}" y="${y + 8}" width="30" height="22" rx="5" fill="${dark ? "#1a1d21" : "#d4d9de"}"/>
     <circle class="mfan" cx="${cx}" cy="${y + 19}" r="6.5" fill="none" stroke="${dark ? "#555" : "#aab1b8"}" stroke-width="2"/>
     <g class="mblades${fan ? " on" : ""}"${fan}><path d="M${cx - 4.5} ${y + 19}h9M${cx} ${y + 14.5}v9" stroke="${blade}" stroke-width="1.6" stroke-linecap="round"/></g>
-    ${dark ? `<circle cx="${cx + 12}" cy="${y + 38}" r="2" fill="${MC.green}"/>` : `<rect x="${cx - 6}" y="${y + 36}" width="12" height="3" rx="1.5" fill="${MC.green}"/>`}
+    ${dark ? `<circle cx="${cx + 12}" cy="${y + 38}" r="2" fill="${accent}"/>` : `<rect x="${cx - 6}" y="${y + 36}" width="12" height="3" rx="1.5" fill="${accent}"/>`}
     ${nozzles
       .map(([side, x]) => {
         const idle = o.dual && o.active && side !== o.active;
@@ -65,7 +67,7 @@ const mToolhead = (cx, y, dark, o) => {
 };
 
 // The light: a warm cone under the toolhead (open printers), the chamber lit (enclosed ones).
-const mCone = (cx, top, bottom, spread) =>
+export const mCone = (cx, top, bottom, spread) =>
   `<path class="mglow" d="M${cx - 9} ${top} L${cx - spread} ${bottom} L${cx + spread} ${bottom} L${cx + 9} ${top}Z" fill="url(#pcm-glow)"/>`;
 const GLOW_DEF = `<radialGradient id="pcm-glow" cx="50%" cy="20%" r="75%"><stop offset="0" stop-color="#fff2b8" stop-opacity=".9"/><stop offset="1" stop-color="#ffe08a" stop-opacity="0"/></radialGradient>`;
 
@@ -158,7 +160,10 @@ const cube = (o, kind) => {
  * and the printer's bounds (`crop`, for the banner). `o`: status (screen text), light (on), camera (the inside left
  * out for the live view) and part(cx, bedTop, size) → the print on the bed.
  */
-export const modelSvg = (kind, o) => (kind === "a1" || kind === "a1mini" ? slinger(o, kind === "a1mini") : cube(o, kind));
+export const modelSvg = (kind, o) => {
+  if (CREALITY_KINDS.has(kind)) return crealitySvg(o, kind);
+  return kind === "a1" || kind === "a1mini" ? slinger(o, kind === "a1mini") : cube(o, kind);
+};
 
 // The print on the bed: the job's preview (cover image) filled up to the progress, else a drawn block in the filament's
 // color, as high as the progress. Nothing outside a job.

@@ -120,7 +120,12 @@ export const KEYS = {
     chamber_temperature: "chamber",
     chamber_target: "chamber_target",
     used_material_length: "length",
+    expected_material_weight: "weight",
     real_time_speed: "speed",
+    // The speed as a percentage, used when the speed in mm/s (disabled by default) is not there (see resolve).
+    feedrate_pct: "speed_pct",
+    filament_status: "runout",
+    current_object: "object",
     printer_camera: "camera",
     current_print_preview: "cover",
     light: "light",

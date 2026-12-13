@@ -56,6 +56,8 @@ export default {
   confirm_power_off: "Vypnout {name}?",
   confirm_power_off_job: "Vypnout {name}? Probíhající tisk bude ztracen.",
   error_reported: "Tiskárna hlásí chybu",
+  filament_runout: "Filament došel",
+  current_object: "Aktuální objekt",
   zoom_in: "Zobrazit podrobnosti",
   zoom_out: "Kompaktní zobrazení",
   no_device: "Nebyla nalezena žádná 3D tiskárna. Je nainstalována podporovaná integrace (Bambu Lab, OctoPrint, Moonraker, PrusaLink, Creality)?",

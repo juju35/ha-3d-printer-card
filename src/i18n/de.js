@@ -56,6 +56,8 @@ export default {
   confirm_power_off: "{name} ausschalten?",
   confirm_power_off_job: "{name} ausschalten? Der laufende Druck geht verloren.",
   error_reported: "Der Drucker meldet einen Fehler",
+  filament_runout: "Filament leer",
+  current_object: "Aktuelles Objekt",
   zoom_in: "Details anzeigen",
   zoom_out: "Kompakte Ansicht",
   no_device: "Kein 3D-Drucker gefunden. Ist eine unterstützte Integration (Bambu Lab, OctoPrint, Moonraker, PrusaLink, Creality) installiert?",

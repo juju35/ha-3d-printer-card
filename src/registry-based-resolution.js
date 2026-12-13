@@ -122,6 +122,7 @@ export const resolve = (hass) => {
       const p = { id, name: devName(d), model: d.model || "", platform: item.platform, e: item.e, trays: item.trays, spools: item.spools, ams: [] };
       // Creality: the CFS boxes are part of the printer's own device.
       if (item.cfs) Object.assign(p, crealityCfs(id, item.cfs));
+      if (!p.e.speed && p.e.speed_pct) p.e.speed = p.e.speed_pct;
       printers.push(p);
     } else if (item.trays.length || item.spools.length) {
       units.push({ id, name: devName(d), model: d.model || "", via: d.via_device_id, platform: item.platform, e: item.e, trays: item.trays, spools: item.spools });

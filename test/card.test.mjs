@@ -63,6 +63,21 @@ test("the Creality CFS becomes an AMS unit, each slot read from its three sensor
   assert.match(h, /88 %/);
   assert.match(h, /cable_clip/);
   assert.match(h, /Layer 57 \/ 168/);
+  assert.match(h, /Current object/);
+  assert.match(h, /clip_2\.stl/);
+  assert.match(h, /18\.6 g/);
+  assert.match(h, /214 mm\/s/, "the speed in mm/s over the percentage");
+  assert.match(h, />1A</, "the CFS slots named as Creality does");
+  // The filament ran out: the error line says so.
+  assert.match(html(newCard({ device: "K2 Plus" }, makeHass({ "sensor.k2_plus_filament_status": { state: "runout" } }))), /Filament run out/);
+});
+
+test("Creality models are drawn as themselves", () => {
+  const kinds = { "CR-K1": "k1", K1C: "k1c", "K1 SE": "k1se", "CR-K1 Max": "k1max", K2: "k2", "K2 Pro": "k2pro", "K2 Plus": "k2plus", F008: "k2plus", "Ender-3 V3": "e3v3", "Ender 3 V3 KE": "e3v3ke", "Ender-3 V3 Plus": "e3v3plus", "Creality Hi": "hi", "Something else": null };
+  for (const [model, kind] of Object.entries(kinds)) assert.equal(pc.crealityModel(model), kind, model);
+  const h = html(newCard({ device: "K2 Plus", show_camera: false }));
+  assert.match(h, /<svg class="mscene"/, "the model stage is drawn");
+  assert.doesNotMatch(html(newCard({ device: "K2 Plus", printer_picture: "drawn", show_camera: false })), /<svg class="mscene"/);
 });
 
 test("Creality's states map to the card's phases", () => {

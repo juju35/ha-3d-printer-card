@@ -56,6 +56,8 @@ export default {
   confirm_power_off: "Éteindre {name} ?",
   confirm_power_off_job: "Éteindre {name} ? L'impression en cours sera perdue.",
   error_reported: "L'imprimante signale une erreur",
+  filament_runout: "Filament épuisé",
+  current_object: "Objet en cours",
   zoom_in: "Afficher le détail",
   zoom_out: "Vue compacte",
   no_device: "Aucune imprimante 3D trouvée. Une intégration compatible (Bambu Lab, OctoPrint, Moonraker, PrusaLink, Creality) est-elle installée ?",

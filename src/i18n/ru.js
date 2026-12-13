@@ -56,6 +56,8 @@ export default {
   confirm_power_off: "Выключить {name}?",
   confirm_power_off_job: "Выключить {name}? Текущая печать будет потеряна.",
   error_reported: "Принтер сообщает об ошибке",
+  filament_runout: "Филамент закончился",
+  current_object: "Текущий объект",
   zoom_in: "Показать подробности",
   zoom_out: "Компактный вид",
   no_device: "3D-принтер не найден. Установлена ли поддерживаемая интеграция (Bambu Lab, OctoPrint, Moonraker, PrusaLink, Creality)?",

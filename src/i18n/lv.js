@@ -56,6 +56,8 @@ export default {
   confirm_power_off: "Izslēgt {name}?",
   confirm_power_off_job: "Izslēgt {name}? Pašreizējā drukāšana tiks zaudēta.",
   error_reported: "Printeris ziņo par kļūdu",
+  filament_runout: "Filaments beidzies",
+  current_object: "Pašreizējais objekts",
   zoom_in: "Rādīt detaļas",
   zoom_out: "Kompakts skats",
   no_device: "3D printeris nav atrasts. Vai ir instalēta atbalstīta integrācija (Bambu Lab, OctoPrint, Moonraker, PrusaLink, Creality)?",

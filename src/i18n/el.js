@@ -56,6 +56,8 @@ export default {
   confirm_power_off: "Απενεργοποίηση του {name};",
   confirm_power_off_job: "Απενεργοποίηση του {name}; Η εκτύπωση σε εξέλιξη θα χαθεί.",
   error_reported: "Ο εκτυπωτής αναφέρει σφάλμα",
+  filament_runout: "Το νήμα τελείωσε",
+  current_object: "Τρέχον αντικείμενο",
   zoom_in: "Εμφάνιση λεπτομερειών",
   zoom_out: "Συμπαγής προβολή",
   no_device: "Δεν βρέθηκε τρισδιάστατος εκτυπωτής. Είναι εγκατεστημένη μια υποστηριζόμενη ενσωμάτωση (Bambu Lab, OctoPrint, Moonraker, PrusaLink, Creality);",

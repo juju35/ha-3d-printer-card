@@ -56,6 +56,8 @@ export default {
   confirm_power_off: "Да се изключи ли {name}?",
   confirm_power_off_job: "Да се изключи ли {name}? Текущият печат ще бъде загубен.",
   error_reported: "Принтерът съобщава за грешка",
+  filament_runout: "Филаментът свърши",
+  current_object: "Текущ обект",
   zoom_in: "Покажи подробности",
   zoom_out: "Компактен изглед",
   no_device: "Не е намерен 3D принтер. Инсталирана ли е поддържана интеграция (Bambu Lab, OctoPrint, Moonraker, PrusaLink, Creality)?",

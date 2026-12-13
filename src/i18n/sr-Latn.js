@@ -56,6 +56,8 @@ export default {
   confirm_power_off: "Isključiti {name}?",
   confirm_power_off_job: "Isključiti {name}? Štampa u toku će biti izgubljena.",
   error_reported: "Štampač prijavljuje grešku",
+  filament_runout: "Filament je potrošen",
+  current_object: "Trenutni objekat",
   zoom_in: "Prikaži detalje",
   zoom_out: "Sažeti prikaz",
   no_device: "Nije pronađen nijedan 3D štampač. Da li je instalirana podržana integracija (Bambu Lab, OctoPrint, Moonraker, PrusaLink, Creality)?",

@@ -8,6 +8,7 @@ import { findPrinter, phaseOf, resolve, trayState } from "./registry-based-resol
 import { BADGES, printerSvg, ringSvg, spoolSvg } from "./printer-picture.js";
 import { bannerPrinterSvg, isNight, workshopSvg } from "./header-illustration.js";
 import { bambuModel, bannerModelSvg, modelPart, modelStageSvg, OPEN_MODELS } from "./model-picture.js";
+import { crealityModel } from "./creality-picture.js";
 import { rcMorph } from "./in-place-redraw.js";
 
 export const BASE_STYLE = `
@@ -1094,6 +1095,8 @@ export class PrinterBase extends HTMLElement {
       const msg = Object.entries(hms.attributes || {}).find(([k, v]) => /-Error$/i.test(k) && typeof v === "string");
       return msg ? msg[1] : this._t("error_reported");
     }
+    // Creality: the filament ran out (the print waits for a new spool).
+    if (this._s(dev.e.runout)?.state === "runout") return this._t("filament_runout");
     if (this._s(dev.e.error)?.state === "on" || phase === "error" || phase === "failed") return this._t("error_reported");
     return "";
   }
@@ -1184,11 +1187,14 @@ export class PrinterBase extends HTMLElement {
     };
   }
 
-  // The Bambu Lab model the card draws (A1, A1 mini, P1P, P1S, X1, H2D), null for any other printer or with
-  // `printer_picture: drawn` (the generic drawn printer).
+  // The model the card draws (Bambu Lab: A1, A1 mini, P1P, P1S, X1, H2D; Creality: K1, K1C, K1 SE, K1 Max, K2, K2 Pro,
+  // K2 Plus, Ender-3 V3, V3 KE, V3 Plus, Hi), null for any other printer or with `printer_picture: drawn` (the generic
+  // drawn printer).
   _modelKind(dev) {
-    if (this._config.printer_picture === "drawn" || dev.platform !== "bambu_lab") return null;
-    return bambuModel(dev.model);
+    if (this._config.printer_picture === "drawn") return null;
+    if (dev.platform === "bambu_lab") return bambuModel(dev.model);
+    if (dev.platform === "ha_creality_ws") return crealityModel(dev.model);
+    return null;
   }
 
   // Whether the body shows the big progress (hero): always on the full card, only expanded on the mini card.
@@ -1526,6 +1532,9 @@ export class PrinterCard extends PrinterBase {
     const index = Math.max(0, dev.ams.findIndex((u) => u.trays.some(active)));
     const unit = dev.ams[index];
     const letter = String.fromCharCode(65 + index);
+    // Creality names a CFS slot by its box and a letter (1A…1D), Bambu Lab an AMS slot by a letter and a number (A1…A4).
+    const box = /^CFS (\d+)$/.exec(unit.name || "");
+    const slotLabel = (i) => (box ? `${box[1]}${String.fromCharCode(65 + i)}` : `${letter}${i + 1}`);
     // White label on a dark filament, dark on a light one; a mostly see-through filament shows the AMS's light window.
     const dark = (c) => {
       const hex = /^#([0-9a-f]{6})$/i.exec(c || "");
@@ -1537,7 +1546,7 @@ export class PrinterCard extends PrinterBase {
     const slots = unit.trays.slice(0, 4).map((id, i) => {
       const a = this._tray(dev, id)?.attributes || {};
       const color = a.empty ? null : filamentColor(a.color);
-      return { color, colors: this._colors(a), label: `${letter}${i + 1}`, active: active(id), dark: dark(color) };
+      return { color, colors: this._colors(a), label: slotLabel(i), active: active(id), dark: dark(color) };
     });
     const sp = dev.spools[0] && this._tray(dev, dev.spools[0]);
     const ext = sp ? { color: sp.attributes?.empty ? null : filamentColor(sp.attributes?.color), active: active(dev.spools[0]) } : null;
@@ -1921,6 +1930,9 @@ export class PrinterCard extends PrinterBase {
     if (nozzle) tiles.push(this._tile(dev.e.nozzle_type || diaId, ICONS.nozzle, this._t("nozzle"), esc(nozzle), "", nozzle));
     const plate = this._s(dev.e.bed_type);
     if (valid(plate)) tiles.push(this._tile(dev.e.bed_type, ICONS.bed, this._t("plate"), esc(this._fmtState(plate)), "", this._fmtState(plate)));
+    // Creality: the object being printed.
+    const obj = this._s(dev.e.object);
+    if (JOB_PHASES.has(phase) && valid(obj) && obj.state !== "not_printing") tiles.push(this._tile(dev.e.object, ICONS.cube, this._t("current_object"), esc(obj.state), "", obj.state));
     const material = this._s(dev.e.material);
     if (valid(material)) tiles.push(this._tile(dev.e.material, ICONS.nozzle, this._t("material"), esc(material.state)));
     const file = this._s(dev.e.file);

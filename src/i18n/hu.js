@@ -56,6 +56,8 @@ export default {
   confirm_power_off: "Kikapcsolod: {name}?",
   confirm_power_off_job: "Kikapcsolod: {name}? A folyamatban lévő nyomtatás elvész.",
   error_reported: "A nyomtató hibát jelez",
+  filament_runout: "Kifogyott a filament",
+  current_object: "Aktuális objektum",
   zoom_in: "Részletek",
   zoom_out: "Kompakt nézet",
   no_device: "Nem található 3D nyomtató. Telepítve van egy támogatott integráció (Bambu Lab, OctoPrint, Moonraker, PrusaLink, Creality)?",

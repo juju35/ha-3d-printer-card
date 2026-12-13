@@ -56,6 +56,8 @@ export default {
   confirm_power_off: "Stänga av {name}?",
   confirm_power_off_job: "Stänga av {name}? Den pågående utskriften går förlorad.",
   error_reported: "Skrivaren rapporterar ett fel",
+  filament_runout: "Filamentet är slut",
+  current_object: "Aktuellt objekt",
   zoom_in: "Visa detaljer",
   zoom_out: "Kompakt vy",
   no_device: "Ingen 3D-skrivare hittades. Är en integration som stöds (Bambu Lab, OctoPrint, Moonraker, PrusaLink, Creality) installerad?",

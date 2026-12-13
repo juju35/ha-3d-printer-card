@@ -276,6 +276,10 @@ crea("sensor.k2_plus_chamber_temperature", "chamber_temperature", "38.4", { unit
 crea("number.k2_plus_chamber_target", "chamber_target", "0", { unit_of_measurement: "°C" });
 crea("sensor.k2_plus_used_material_length", "used_material_length", "3.84", { unit_of_measurement: "m" });
 crea("sensor.k2_plus_print_speed", "real_time_speed", "214", { unit_of_measurement: "mm/s" });
+crea("sensor.k2_plus_feedrate", "feedrate_pct", "100", { unit_of_measurement: "%" });
+crea("sensor.k2_plus_expected_material_weight", "expected_material_weight", "18.6", { unit_of_measurement: "g" });
+crea("sensor.k2_plus_filament_status", "filament_status", "normal");
+crea("sensor.k2_plus_current_object", "current_object", "clip_2.stl");
 crea("camera.k2_plus_printer_camera", "printer_camera", "idle", { entity_picture: CAMERA_VIEW });
 crea("image.k2_plus_current_print_preview", "current_print_preview", at(-43), { entity_picture: PREVIEW_CLIP });
 crea("light.k2_plus_light", "light", "on");
