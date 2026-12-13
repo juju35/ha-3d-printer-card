@@ -94,6 +94,8 @@ test("a printer of any integration is built from `entities` alone (#46)", () => 
   const empty = { ...hass, entities: {} };
   assert.equal(pc.findPrinter(empty, config).dev.name, "Shop printer");
   assert.equal(pc.findPrinter(empty, {}).error, "no_device");
+  // No device: named after its status entity.
+  assert.equal(pc.findPrinter(empty, { entities: config.entities }).dev.name, "Voron 2.4 Current Print State");
 });
 
 test("the Bambu Lab AMS is merged into its printer, with its trays in order", () => {

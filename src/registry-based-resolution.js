@@ -199,7 +199,9 @@ export const plugSensors = (hass, deviceId) => {
 // status or progress): named after the config's device (any device, by id or name) when there is one.
 export const customPrinter = (hass, config) => {
   const d = config.device ? hass.devices[config.device] || Object.values(hass.devices).find((x) => (x.name_by_user || x.name) === config.device) : null;
-  const name = d ? d.name_by_user || d.name || "" : config.device || "";
+  // Named after its device, else the config's device as written, else the entity of its status or progress.
+  const own = hass.states[config.entities.status || config.entities.progress]?.attributes?.friendly_name;
+  const name = (d && (d.name_by_user || d.name)) || config.device || own || "";
   return { id: d?.id || config.device || "custom", name, model: d?.model || "", platform: "generic", e: {}, trays: [], spools: [], ams: [] };
 };
 

@@ -1083,7 +1083,7 @@ export class PrinterBase extends HTMLElement {
       if (valid(s)) return String(s.state).replace(/\.(gcode|bgcode|3mf)(\.3mf)?$/i, "");
     }
     // Creality: the file is an attribute of the print status (a path).
-    const file = this._s(dev.e.status)?.attributes?.file;
+    const file = dev.platform === "ha_creality_ws" ? this._s(dev.e.status)?.attributes?.file : null;
     return file ? String(file).split("/").pop().replace(/\.(gcode|bgcode|3mf)(\.3mf)?$/i, "") : "";
   }
 
