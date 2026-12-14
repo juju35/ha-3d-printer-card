@@ -60,7 +60,7 @@ export default {
   current_object: "Τρέχον αντικείμενο",
   zoom_in: "Εμφάνιση λεπτομερειών",
   zoom_out: "Συμπαγής προβολή",
-  no_device: "Δεν βρέθηκε τρισδιάστατος εκτυπωτής. Είναι εγκατεστημένη μια υποστηριζόμενη ενσωμάτωση (Bambu Lab, OctoPrint, Moonraker, PrusaLink, Creality);",
+  no_device: "Δεν βρέθηκε τρισδιάστατος εκτυπωτής. Είναι εγκατεστημένη μια υποστηριζόμενη ενσωμάτωση (Bambu Lab, OctoPrint, Moonraker, PrusaLink, Creality, Snapmaker);",
   unknown_device: "Ο τρισδιάστατος εκτυπωτής δεν βρέθηκε",
   no_registry: "Αυτή η κάρτα απαιτεί Home Assistant 2024.8 ή νεότερο.",
   device: "Τρισδιάστατος εκτυπωτής",

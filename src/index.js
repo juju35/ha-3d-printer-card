@@ -11,6 +11,7 @@ import "./registry-based-resolution.js";
 import "./printer-picture.js";
 import "./model-picture.js";
 import "./creality-picture.js";
+import "./snapmaker-picture.js";
 import "./header-illustration.js";
 import "./styles.js";
 import "./visual-editors.js";

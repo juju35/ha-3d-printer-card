@@ -1,7 +1,7 @@
 // ---------------------------------------------------------------------------
 // Registry-based resolution
 // ---------------------------------------------------------------------------
-import { BRANDS, CREALITY_CFS, KEYS, KEY_DOMAINS, KLIPPER_OVER, KLIPPER_PHASES, NAMES, PHASES } from "./integrations.js";
+import { BRANDS, CREALITY_CFS, KEYS, KEY_DOMAINS, KLIPPER_OVER, KLIPPER_PHASES, NAMES, PHASES, SNAPMAKER_TOOLS } from "./integrations.js";
 import { valid } from "./helpers.js";
 
 // The text an entity is recognized by: its friendly name and its entity id, lower case, words apart.
@@ -29,6 +29,32 @@ export const keyOf = (hass, e, domain) => {
   // Any other light of the printer (Moonraker LEDs, Bambu Lab heatbed light) only when it names none of its own.
   if (domain === "light") return "#light";
   return null;
+};
+
+// A Snapmaker U1 toolhead entity: { tool, part } (tool 0…3; part: nozzle, nozzle_target, nozzle_set or filament),
+// told by its name ("T2 Nozzle Temperature"), null for any other entity.
+export const snapmakerTool = (hass, e, domain) => {
+  for (const n of namesOf(hass, e)) {
+    for (const [d, re, part] of SNAPMAKER_TOOLS) {
+      const m = d === domain && re.exec(n);
+      if (m) return { tool: +m[2], part };
+    }
+  }
+  return null;
+};
+
+// The U1's toolheads as one unit of four slots (T0…T3), each known by its filament sensor (the drawing hangs their
+// spools on the printer's sides); `parts` tells trayState which tool a slot is.
+export const snapmakerTools = (deviceId, tools) => {
+  const parts = {};
+  const trays = [];
+  for (const [i, t] of [...tools.entries()].sort((a, b) => a[0] - b[0])) {
+    if (i > 3) continue;
+    if (!t.filament) continue;
+    parts[t.filament] = { tool: i };
+    trays.push(t.filament);
+  }
+  return { ams: trays.length ? [{ id: `${deviceId}-tools`, name: "U1", model: "U1", e: {}, trays }] : [], parts };
 };
 
 export const _cache = new WeakMap();
@@ -110,6 +136,15 @@ export const resolve = (hass) => {
       byDevice.set(e.device_id, item);
       continue;
     }
+    const tool = e.platform === "snapmaker_u1" && snapmakerTool(hass, e, domain);
+    if (tool) {
+      const item = byDevice.get(e.device_id) || { platform: e.platform, e: {}, trays: [], spools: [] };
+      const t = (item.tools ??= new Map()).get(tool.tool) || {};
+      t[tool.part] ??= e.entity_id;
+      item.tools.set(tool.tool, t);
+      byDevice.set(e.device_id, item);
+      continue;
+    }
     const key = keyOf(hass, e, domain);
     if (!key || (KEY_DOMAINS[key] && !KEY_DOMAINS[key].includes(domain))) continue;
     const item = byDevice.get(e.device_id) || { platform: e.platform, e: {}, trays: [], spools: [] };
@@ -130,6 +165,13 @@ export const resolve = (hass) => {
       const p = { id, name: devName(d), model: d.model || "", platform: item.platform, e: item.e, trays: item.trays, spools: item.spools, ams: [] };
       // Creality: the CFS boxes are part of the printer's own device.
       if (item.cfs) Object.assign(p, crealityCfs(id, item.cfs));
+      // Snapmaker U1: its toolheads, the nozzle of each, their spools as a unit of four slots.
+      // `tools` is indexed by the tool's number (T0…T3), a tool without entities left out.
+      if (item.tools) {
+        const tools = [];
+        for (const [n, t] of item.tools) if (n <= 3) tools[n] = t;
+        Object.assign(p, { tools }, snapmakerTools(id, item.tools));
+      }
       if (!p.e.speed && p.e.speed_pct) p.e.speed = p.e.speed_pct;
       printers.push(p);
     } else if (item.trays.length || item.spools.length) {
@@ -155,6 +197,13 @@ export const trayState = (states, dev, id) => {
   const s = states[id];
   const parts = dev.parts?.[id];
   if (!parts) return s;
+  // A Snapmaker U1 tool: its filament sensor ("PLA Basic", or "Empty"; material, color, loaded), in use when the active
+  // tool select names it.
+  if (parts.tool !== undefined) {
+    const a = s?.attributes || {};
+    const empty = a.loaded === false || String(s?.state).toLowerCase() === "empty";
+    return { entity_id: id, state: s?.state ?? "unknown", attributes: { type: a.material || undefined, color: empty ? undefined : a.color || undefined, empty, active: states[dev.e.active_tool]?.state === `T${parts.tool}` } };
+  }
   const col = states[parts.color];
   const pct = states[parts.percent];
   const blank = (v) => v === undefined || v === null || ["", "-", "unknown", "unavailable", "none", "n/a"].includes(String(v).trim().toLowerCase());
@@ -233,6 +282,12 @@ export const findPrinter = (hass, config) => {
     extra.power_w ??= found.power;
     extra.current ??= found.current;
     for (const k of ["power_w", "current"]) if (!extra[k]) delete extra[k];
+  }
+  // Snapmaker U1: the nozzle of the tool in use (T0 when no tool is selected).
+  if (base.tools?.length) {
+    const m = /^T(\d+)$/.exec(hass.states[base.e.active_tool]?.state || "");
+    const t = base.tools[m ? +m[1] : 0] || base.tools.find(Boolean);
+    for (const k of ["nozzle", "nozzle_target", "nozzle_set"]) if (t[k] && !extra[k]) extra[k] = t[k];
   }
   return { dev: Object.keys(extra).length ? { ...base, e: { ...base.e, ...extra } } : base };
 };

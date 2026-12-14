@@ -60,7 +60,7 @@ export default {
   current_object: "Aktuelt objekt",
   zoom_in: "Vis detaljer",
   zoom_out: "Kompakt visning",
-  no_device: "Ingen 3D-printer fundet. Er en understøttet integration (Bambu Lab, OctoPrint, Moonraker, PrusaLink, Creality) installeret?",
+  no_device: "Ingen 3D-printer fundet. Er en understøttet integration (Bambu Lab, OctoPrint, Moonraker, PrusaLink, Creality, Snapmaker) installeret?",
   unknown_device: "3D-printer ikke fundet",
   no_registry: "Dette kort kræver Home Assistant 2024.8 eller nyere.",
   device: "3D-printer",

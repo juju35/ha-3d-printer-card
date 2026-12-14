@@ -5,7 +5,8 @@
  * Lovelace cards for 3D printers, whatever the integration: Bambu Lab (https://github.com/greghesp/ha-bambulab),
  * OctoPrint (https://www.home-assistant.io/integrations/octoprint/), Moonraker / Klipper
  * (https://github.com/marcolivierarsenault/moonraker-home-assistant), PrusaLink
- * (https://www.home-assistant.io/integrations/prusalink/) or Creality (https://github.com/3dg1luk43/ha_creality_ws);
+ * (https://www.home-assistant.io/integrations/prusalink/), Creality (https://github.com/3dg1luk43/ha_creality_ws) or Snapmaker
+ * (https://github.com/kbaker827/ha-snapmaker-u1, https://github.com/conallob/homeassistant-snapmaker);
  * any other printer can be built from its entities alone (`entities`).
  * Entities are resolved through the entity and device registries (platform, translation_key or, for the
  * integrations without translation keys, the entity name), so they work whatever the entity ids.
@@ -17,6 +18,7 @@ export const IMG_LOGO_OCTOPRINT = "__IMG_LOGO_OCTOPRINT__";
 export const IMG_LOGO_MOONRAKER = "__IMG_LOGO_MOONRAKER__";
 export const IMG_LOGO_PRUSALINK = "__IMG_LOGO_PRUSALINK__";
 export const IMG_LOGO_CREALITY = "__IMG_LOGO_CREALITY__";
+export const IMG_LOGO_SNAPMAKER = "__IMG_LOGO_SNAPMAKER__";
 
 // Material Design Icons (https://pictogrammers.com/library/mdi/), Apache 2.0.
 export const ICONS = {

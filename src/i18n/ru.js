@@ -60,7 +60,7 @@ export default {
   current_object: "Текущий объект",
   zoom_in: "Показать подробности",
   zoom_out: "Компактный вид",
-  no_device: "3D-принтер не найден. Установлена ли поддерживаемая интеграция (Bambu Lab, OctoPrint, Moonraker, PrusaLink, Creality)?",
+  no_device: "3D-принтер не найден. Установлена ли поддерживаемая интеграция (Bambu Lab, OctoPrint, Moonraker, PrusaLink, Creality, Snapmaker)?",
   unknown_device: "3D-принтер не найден",
   no_registry: "Для этой карточки нужен Home Assistant 2024.8 или новее.",
   device: "3D-принтер",

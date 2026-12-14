@@ -60,7 +60,7 @@ export default {
   current_object: "Obiect curent",
   zoom_in: "Afișează detalii",
   zoom_out: "Vizualizare compactă",
-  no_device: "Nu s-a găsit nicio imprimantă 3D. Este instalată o integrare compatibilă (Bambu Lab, OctoPrint, Moonraker, PrusaLink, Creality)?",
+  no_device: "Nu s-a găsit nicio imprimantă 3D. Este instalată o integrare compatibilă (Bambu Lab, OctoPrint, Moonraker, PrusaLink, Creality, Snapmaker)?",
   unknown_device: "Imprimanta 3D nu a fost găsită",
   no_registry: "Acest card necesită Home Assistant 2024.8 sau mai nou.",
   device: "Imprimantă 3D",

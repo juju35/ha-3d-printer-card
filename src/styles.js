@@ -9,6 +9,7 @@ import { BADGES, printerSvg, ringSvg, spoolSvg } from "./printer-picture.js";
 import { bannerPrinterSvg, isNight, workshopSvg } from "./header-illustration.js";
 import { bambuModel, bannerModelSvg, modelPart, modelStageSvg, OPEN_MODELS } from "./model-picture.js";
 import { crealityModel } from "./creality-picture.js";
+import { snapmakerModel } from "./snapmaker-picture.js";
 import { rcMorph } from "./in-place-redraw.js";
 
 export const BASE_STYLE = `
@@ -1106,7 +1107,9 @@ export class PrinterBase extends HTMLElement {
       return msg ? msg[1] : this._t("error_reported");
     }
     // Creality: the filament ran out (the print waits for a new spool).
-    if (this._s(dev.e.runout)?.state === "runout") return this._t("filament_runout");
+    const runout = this._s(dev.e.runout)?.state;
+    // Creality's run-out sensor reads "runout"; Snapmaker's is a binary sensor, on at a run-out.
+    if (runout === "runout" || (runout === "on" && String(dev.e.runout).startsWith("binary_sensor."))) return this._t("filament_runout");
     if (this._s(dev.e.error)?.state === "on" || phase === "error" || phase === "failed") return this._t("error_reported");
     return "";
   }
@@ -1194,16 +1197,34 @@ export class PrinterBase extends HTMLElement {
       active: active === "left" || active === "right" ? active : null,
       door: this._s(dev.e.door)?.state === "on",
       topCover: this._s(dev.e.top_cover)?.state === "on",
+      // Snapmaker 2.0 under its enclosure; the U1's four tools (their filament's color, the one in use).
+      enclosure: this._s(dev.e.enclosure)?.state === "on",
+      tools: dev.tools ? this._toolStates(dev) : null,
     };
   }
 
+  // The Snapmaker U1's four tools as the drawing shows them, T0…T3: their filament's color (null: empty or not told)
+  // and the one in use (the active tool select, with or without filament sensors).
+  _toolStates(dev) {
+    const sel = this._s(dev.e.active_tool)?.state;
+    return [0, 1, 2, 3].map((i) => {
+      const id = dev.tools[i]?.filament;
+      const a = id ? this._tray(dev, id)?.attributes || {} : {};
+      return { color: a.empty ? null : filamentColor(a.color), active: sel === `T${i}` };
+    });
+  }
+
   // The model the card draws (Bambu Lab: A1, A1 mini, P1P, P1S, X1, H2D; Creality: K1, K1C, K1 SE, K1 Max, K2, K2 Pro,
-  // K2 Plus, Ender-3 V3, V3 KE, V3 Plus, Hi), null for any other printer or with `printer_picture: drawn` (the generic
+  // K2 Plus, Ender-3 V3, V3 KE, V3 Plus, Hi; Snapmaker: U1, J1, Artisan, 2.0 A150 / A250 / A350), null for any other printer or with `printer_picture: drawn` (the generic
   // drawn printer).
   _modelKind(dev) {
     if (this._config.printer_picture === "drawn") return null;
     if (dev.platform === "bambu_lab") return bambuModel(dev.model);
     if (dev.platform === "ha_creality_ws") return crealityModel(dev.model);
+    if (dev.platform === "snapmaker_u1") return "u1";
+    if (dev.platform === "snapmaker") return snapmakerModel(dev.model) || snapmakerModel(dev.name);
+    // A U1 through the Moonraker integration, known by its device's model or name.
+    if (dev.platform === "moonraker" && /snapmaker ?u1/i.test(`${dev.model} ${dev.name}`)) return "u1";
     return null;
   }
 
@@ -1534,7 +1555,8 @@ export class PrinterCard extends PrinterBase {
   // unit and slot number, as Bambu Lab names them), the external spool beside it. An open printer stands by an AMS
   // Lite, an enclosed one on an AMS.
   _amsSlots(dev, kind) {
-    if (!dev.ams.length) return null;
+    // The U1's spools hang on its sides, in the drawing.
+    if (!dev.ams.length || kind === "u1") return null;
     const active = (id) => {
       const a = this._tray(dev, id)?.attributes;
       return !!a?.active && !a.empty;
@@ -1544,7 +1566,7 @@ export class PrinterCard extends PrinterBase {
     const letter = String.fromCharCode(65 + index);
     // Creality names a CFS slot by its box and a letter (1A…1D), Bambu Lab an AMS slot by a letter and a number (A1…A4).
     const box = /^CFS (\d+)$/.exec(unit.name || "");
-    const slotLabel = (i) => (box ? `${box[1]}${String.fromCharCode(65 + i)}` : `${letter}${i + 1}`);
+    const slotLabel = (i) => (box ? `${box[1]}${String.fromCharCode(65 + i)}` : unit.model === "U1" ? `T${i}` : `${letter}${i + 1}`);
     // White label on a dark filament, dark on a light one; a mostly see-through filament shows the AMS's light window.
     const dark = (c) => {
       const hex = /^#([0-9a-f]{6})$/i.exec(c || "");
@@ -1894,9 +1916,12 @@ export class PrinterCard extends PrinterBase {
     const k = Number(a.k_value) > 0 ? `K ${Number(a.k_value).toFixed(3)}` : "";
     const label = empty ? this._t("empty") : [a.type, valid(s) ? s.state : "", known ? `${Math.round(remain)} %` : "", temps, k].filter(Boolean).join(", ");
     const feeding = a.active && this._phase === "printing" ? " feeding" : "";
+    // A Snapmaker U1 slot is a tool: its number before the filament (T0 · PLA).
+    const n = dev.parts?.[id]?.tool;
+    const tool = n === undefined ? "" : `T${n} · `;
     return `<div class="slot clickable${empty ? " empty" : ""}${a.active ? " active" : ""}${feeding}" role="button" tabindex="0" data-entity="${esc(id)}" aria-label="${esc(label)}" title="${esc(label)}">
       ${spoolSvg(color, level, clip, empty ? null : this._colors(a))}
-      <span class="ftype">${esc(empty ? this._t("empty") : a.type || "—")}</span>
+      <span class="ftype">${esc(`${tool}${empty ? this._t("empty") : a.type || "—"}`)}</span>
       <span class="fname">${esc(empty ? "" : valid(s) ? s.state : "")}</span>${
         known ? `<span class="fleft${remain <= 10 ? " crit" : remain <= 25 ? " warn" : ""}">${Math.round(remain)} %</span>` : ""
       }</div>`;

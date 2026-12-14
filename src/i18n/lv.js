@@ -60,7 +60,7 @@ export default {
   current_object: "Pašreizējais objekts",
   zoom_in: "Rādīt detaļas",
   zoom_out: "Kompakts skats",
-  no_device: "3D printeris nav atrasts. Vai ir instalēta atbalstīta integrācija (Bambu Lab, OctoPrint, Moonraker, PrusaLink, Creality)?",
+  no_device: "3D printeris nav atrasts. Vai ir instalēta atbalstīta integrācija (Bambu Lab, OctoPrint, Moonraker, PrusaLink, Creality, Snapmaker)?",
   unknown_device: "3D printeris nav atrasts",
   no_registry: "Šai kartītei nepieciešams Home Assistant 2024.8 vai jaunāks.",
   device: "3D printeris",

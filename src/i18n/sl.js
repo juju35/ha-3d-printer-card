@@ -60,7 +60,7 @@ export default {
   current_object: "Trenutni predmet",
   zoom_in: "Pokaži podrobnosti",
   zoom_out: "Strnjen pogled",
-  no_device: "Ni najdenega 3D-tiskalnika. Ali je nameščena podprta integracija (Bambu Lab, OctoPrint, Moonraker, PrusaLink, Creality)?",
+  no_device: "Ni najdenega 3D-tiskalnika. Ali je nameščena podprta integracija (Bambu Lab, OctoPrint, Moonraker, PrusaLink, Creality, Snapmaker)?",
   unknown_device: "3D-tiskalnika ni mogoče najti",
   no_registry: "Ta kartica zahteva Home Assistant 2024.8 ali novejši.",
   device: "3D-tiskalnik",

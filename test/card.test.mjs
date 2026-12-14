@@ -28,8 +28,8 @@ const click = (card, dataset, extra = []) => card._onClick({ composedPath: () =>
 test("every supported integration is found, with its main entities", () => {
   const m = pc.resolve(makeHass());
   const by = Object.fromEntries(m.printers.map((p) => [p.platform, p]));
-  assert.deepEqual(Object.keys(by).sort(), ["bambu_lab", "ha_creality_ws", "moonraker", "octoprint", "prusalink"]);
-  for (const p of Object.values(by)) {
+  assert.deepEqual(Object.keys(by).sort(), ["bambu_lab", "ha_creality_ws", "moonraker", "octoprint", "prusalink", "snapmaker", "snapmaker_u1"]);
+  for (const p of ["bambu_lab", "ha_creality_ws", "moonraker", "octoprint", "prusalink"].map((k) => by[k])) {
     for (const key of ["status", "progress", "nozzle", "bed", "pause", "resume", "stop"]) assert.ok(p.e[key], `${p.platform}: ${key}`);
   }
   assert.equal(by.octoprint.e.progress, "sensor.octoprint_job_percentage");
@@ -102,6 +102,48 @@ test("Creality models are drawn as themselves", () => {
   const h = html(newCard({ device: "K2 Plus", show_camera: false }));
   assert.match(h, /<svg class="mscene"/, "the model stage is drawn");
   assert.doesNotMatch(html(newCard({ device: "K2 Plus", printer_picture: "drawn", show_camera: false })), /<svg class="mscene"/);
+});
+
+test("the Snapmaker U1's four tools: the nozzle of the tool in use, their filaments as one unit", () => {
+  const hass = makeHass();
+  const u1 = pc.resolve(hass).printers.find((p) => p.platform === "snapmaker_u1");
+  for (const key of ["status", "progress", "bed", "pause", "resume", "stop", "cover", "light", "active_tool"]) assert.ok(u1.e[key], key);
+  assert.equal(u1.e.speed_set, undefined, "no Creality speed modes");
+  assert.equal(u1.tools.length, 4);
+  assert.equal(u1.tools[2].nozzle_set, "number.snapmaker_u1_t2_target_temperature");
+  assert.deepEqual(plain(u1.ams[0].trays), [0, 1, 2, 3].map((n) => `sensor.snapmaker_u1_t${n}_filament`));
+  const dev = pc.findPrinter(hass, { device: "Snapmaker U1" }).dev;
+  assert.equal(dev.e.nozzle, "sensor.snapmaker_u1_t1_nozzle_temperature", "T1 is in use");
+  assert.equal(dev.e.nozzle_set, "number.snapmaker_u1_t1_target_temperature");
+  assert.deepEqual(plain(pc.trayState(hass.states, u1, u1.ams[0].trays[1]).attributes), { type: "PLA", color: "#F2C230", empty: false, active: true });
+  const h = html(newCard({ device: "Snapmaker U1", show_camera: false, collapsed: [] }));
+  assert.match(h, /<svg class="mscene"/, "drawn as itself");
+  assert.doesNotMatch(h, /data-action="speed"/, "no speed modes");
+  assert.match(h, /class="ftype">T1 · PLA</, "each slot named after its tool");
+  // A tool without entities leaves its place: T2's filament stays T2's.
+  const sparse = Object.fromEntries(Object.entries(hass.entities).filter(([id]) => !id.includes("_t1_")));
+  const u = pc.resolve({ ...hass, entities: sparse }).printers.find((p) => p.platform === "snapmaker_u1");
+  assert.equal(u.tools[1], undefined);
+  assert.equal(u.tools[2].filament, "sensor.snapmaker_u1_t2_filament");
+});
+
+test("Snapmaker 2.0 entities are found by their names, durations read as clocks", () => {
+  const hass = makeHass();
+  const a = pc.resolve(hass).printers.find((p) => p.platform === "snapmaker");
+  for (const key of ["status", "progress", "remaining", "elapsed", "file", "nozzle", "nozzle_target", "bed", "bed_target", "runout", "door", "enclosure"]) assert.ok(a.e[key], key);
+  assert.equal(pc.phaseOf(a, hass.states), "printing");
+  assert.equal(pc.hoursOf({ state: "1:24:30" }), 1 + 24 / 60 + 30 / 3600);
+  assert.equal(pc.hoursOf({ state: "1 day, 2:00:00" }), 26);
+  assert.match(html(newCard({ device: "Snapmaker A350", show_camera: false })), /<svg class="mscene"/);
+});
+
+test("Snapmaker models are drawn as themselves", () => {
+  const kinds = { "Snapmaker 2.0 A350T": "a350", A250: "a250", "Snapmaker 2.0 A150": "a150", "Snapmaker J1s": "j1", "Snapmaker Artisan": "artisan", U1: "u1", "Something else": null };
+  for (const [model, kind] of Object.entries(kinds)) assert.equal(pc.snapmakerModel(model), kind, model);
+  const phase = (platform, state) => pc.phaseOf({ platform, e: { status: "s" } }, { s: { state } });
+  assert.equal(phase("snapmaker", "RUNNING"), "printing");
+  assert.equal(phase("snapmaker", "STOPPED"), "cancelled");
+  assert.equal(phase("snapmaker_u1", "complete"), "finished");
 });
 
 test("Creality's states map to the card's phases", () => {

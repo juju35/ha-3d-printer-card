@@ -1,5 +1,5 @@
 // Mock Home Assistant registries and states shaped like the Bambu Lab (an X1 Carbon with its AMS), OctoPrint,
-// Moonraker (a Klipper printer), PrusaLink and Creality integrations, used by the tests and to render the screenshots.
+// Moonraker (a Klipper printer), PrusaLink, Creality and Snapmaker integrations, used by the tests and to render the screenshots.
 // Every time is relative to NOW, the moment the screenshot harness freezes the page clock at, so the captures do not
 // change from one run to the next. Names are neutral.
 export const NOW = Date.parse("2026-06-12T13:05:00Z");
@@ -320,6 +320,58 @@ CFS.forEach((f, i) => {
 crea("sensor.k2_plus_cfs_external_filament", "cfs_ext_filament", "-");
 crea("sensor.k2_plus_cfs_external_color", "cfs_ext_color", "unknown");
 crea("sensor.k2_plus_cfs_external_percent", "cfs_ext_percent", "0", { unit_of_measurement: "%" });
+
+// Snapmaker U1 (custom, snapmaker_u1): a four-tool changer, each tool with its nozzle and its loaded filament; T1 in use.
+device("u1", "Snapmaker U1", "U1", "snapmaker_u1");
+const u1 = (id, key, state, attributes = {}) => entity(id, "u1", "snapmaker_u1", key, state, attributes);
+u1("sensor.snapmaker_u1_print_state", "print_state", "printing");
+u1("sensor.snapmaker_u1_klipper_state", "klipper_state", "ready");
+u1("sensor.snapmaker_u1_print_progress", "print_progress", "62", { unit_of_measurement: "%" });
+u1("sensor.snapmaker_u1_time_remaining", "time_remaining", "2460", { unit_of_measurement: "s", device_class: "duration" });
+u1("sensor.snapmaker_u1_print_eta", "print_eta", at(41), { device_class: "timestamp" });
+u1("sensor.snapmaker_u1_print_duration", "print_duration", "4020", { unit_of_measurement: "s", device_class: "duration" });
+u1("sensor.snapmaker_u1_current_layer", "current_layer", "131");
+u1("sensor.snapmaker_u1_total_layers", "total_layers", "212");
+u1("sensor.snapmaker_u1_bed_temperature", "bed_temperature", "60.2", { unit_of_measurement: "°C" });
+u1("sensor.snapmaker_u1_bed_target", "bed_target", "60", { unit_of_measurement: "°C" });
+u1("sensor.snapmaker_u1_filename", "filename", "desk_organizer_4color.gcode");
+u1("sensor.snapmaker_u1_speed_factor", "speed_factor", "100", { unit_of_measurement: "%" });
+u1("sensor.snapmaker_u1_fan_speed", "fan_speed", "70", { unit_of_measurement: "%" });
+u1("select.snapmaker_u1_active_tool", "active_tool", "T1", { options: ["T0", "T1", "T2", "T3"] });
+u1("switch.snapmaker_u1_work_light", "work_light", "on");
+u1("image.snapmaker_u1_print_preview", "print_preview", at(-67), { entity_picture: PREVIEW_ORGANIZER });
+u1("button.snapmaker_u1_pause_print", "pause_print", "unknown");
+u1("button.snapmaker_u1_resume_print", "resume_print", "unknown");
+u1("button.snapmaker_u1_cancel_print", "cancel_print", "unknown");
+const U1_TOOLS = [
+  ["PLA Basic", "PLA", "#1E1E1E", 210],
+  ["PLA Basic", "PLA", "#F2C230", 221],
+  ["PETG", "PETG", "#F2F2F2", 0],
+  ["PLA Matte", "PLA", "#D8352A", 0],
+];
+U1_TOOLS.forEach(([name, material, color, temp], i) => {
+  u1(`sensor.snapmaker_u1_t${i}_nozzle_temperature`, "nozzle_temperature", String(temp || 32), { unit_of_measurement: "°C" });
+  u1(`sensor.snapmaker_u1_t${i}_nozzle_target`, "nozzle_target", String(temp ? 220 : 0), { unit_of_measurement: "°C" });
+  u1(`number.snapmaker_u1_t${i}_target_temperature`, "nozzle_target_setpoint", String(temp ? 220 : 0), { unit_of_measurement: "°C" });
+  u1(`sensor.snapmaker_u1_t${i}_filament`, null, name, { color, material, loaded: true, vendor: "Snapmaker" });
+});
+
+// Snapmaker 2.0 A350 under its enclosure (custom, snapmaker): its entities named in English, durations as clocks.
+device("a350", "Snapmaker A350", "Snapmaker 2.0 A350T", "snapmaker");
+const sm2 = (id, state, attributes = {}) => entity(id, "a350", "snapmaker", null, state, attributes);
+sm2("sensor.snapmaker_a350_status", "RUNNING");
+sm2("sensor.snapmaker_a350_progress", "38.5", { unit_of_measurement: "%" });
+sm2("sensor.snapmaker_a350_elapsed_time", "0:52:10");
+sm2("sensor.snapmaker_a350_remaining_time", "1:24:30");
+sm2("sensor.snapmaker_a350_file_name", "cable_clip.gcode");
+sm2("sensor.snapmaker_a350_nozzle_temperature", "205", { unit_of_measurement: "°C" });
+sm2("sensor.snapmaker_a350_nozzle_target_temperature", "205", { unit_of_measurement: "°C" });
+sm2("sensor.snapmaker_a350_bed_temperature", "60", { unit_of_measurement: "°C" });
+sm2("sensor.snapmaker_a350_bed_target_temperature", "60", { unit_of_measurement: "°C" });
+sm2("sensor.snapmaker_a350_tool_head", "Extruder");
+sm2("binary_sensor.snapmaker_a350_filament_runout", "off");
+sm2("binary_sensor.snapmaker_a350_door", "off");
+sm2("binary_sensor.snapmaker_a350_enclosure", "on");
 
 // State overrides for the animated states of the X1 Carbon (one GIF each).
 const s = (id, state, attributes) => ({ [id]: { ...states[id], state: String(state), ...(attributes ? { attributes: { ...states[id].attributes, ...attributes } } : {}) } });

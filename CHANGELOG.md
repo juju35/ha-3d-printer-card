@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.8.0 - 2026-12-14
+
+### Features
+- **Snapmaker printers**: the [Snapmaker U1 integration](https://github.com/kbaker827/ha-snapmaker-u1) (`snapmaker_u1`) is supported — print state (or Klipper state), progress, time left and ETA, elapsed time, layers, bed and chamber, file, filament used and weight, speed, flow, part cooling fan, current object, print preview, webcam, work light, pause / resume / cancel. Its four tools are told apart by their names: the nozzle shown is the one of the tool in use (its target set from the card), and the four filaments (T0–T3: material, color, the one in use) become one unit. The [Snapmaker integration](https://github.com/conallob/homeassistant-snapmaker) (`snapmaker`: Snapmaker 2.0 A150 / A250 / A350, J1, Artisan) is supported too, its entities recognized by their English names: state, progress, time left and elapsed time, file, nozzle (or both nozzles of a dual extruder) and bed temperatures and targets, filament run-out, door and enclosure
+- **Snapmaker printers drawn as themselves**: the U1 tool changer (its four spools hung on its sides in their colors, the one in use outlined, the other heads docked at the back), the J1 / J1s (IDEX: the head in use over the bed, the other one parked), the Artisan and the Snapmaker 2.0 A150, A250 and A350 (open linear modules, its touchscreen beside it, under the enclosure when the integration reports one), with the glass door swung open with the door sensor; a U1 through Moonraker is drawn as a U1 too when its device's model or name says so
+- **Durations written as a clock** (`1:24:30`, `1 day, 2:03:04`) are read as durations, whatever the integration
+
 ## 1.7.0 - 2026-12-13
 
 ### Features

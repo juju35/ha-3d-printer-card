@@ -60,7 +60,7 @@ export default {
   current_object: "Current object",
   zoom_in: "Show details",
   zoom_out: "Compact view",
-  no_device: "No 3D printer found. Is a supported integration (Bambu Lab, OctoPrint, Moonraker, PrusaLink, Creality) installed?",
+  no_device: "No 3D printer found. Is a supported integration (Bambu Lab, OctoPrint, Moonraker, PrusaLink, Creality, Snapmaker) installed?",
   unknown_device: "3D printer not found",
   no_registry: "This card needs Home Assistant 2024.8 or later.",
   // Editor

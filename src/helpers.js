@@ -57,6 +57,9 @@ export const fmtHours = (h, locale) => {
 // Duration sensor in hours, whatever its unit.
 export const TO_HOURS = { s: 1 / 3600, sec: 1 / 3600, min: 1 / 60, h: 1, hr: 1, d: 24 };
 export const hoursOf = (s) => {
+  // A duration written as a clock ("1:23:45", "1 day, 2:03:04"): Snapmaker 2.0.
+  const clock = /^(?:(\d+) days?, )?(\d+):(\d{2}):(\d{2})$/.exec(String(s?.state ?? "").trim());
+  if (clock) return +(clock[1] || 0) * 24 + +clock[2] + +clock[3] / 60 + +clock[4] / 3600;
   const v = num(s);
   if (v === null) return null;
   return v * (TO_HOURS[s.attributes?.unit_of_measurement] ?? 1 / 60);

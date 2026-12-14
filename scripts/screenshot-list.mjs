@@ -24,6 +24,9 @@ export const shots = twins([
   { file: "card-moonraker", theme: "light", ...FULL, config: { device: "Voron 2.4", collapsed: [] } },
   { file: "card-prusalink", theme: "dark", ...FULL, config: { device: "Prusa MK4", collapsed: [] } },
   { file: "card-creality", theme: "light", ...FULL, config: { device: "K2 Plus", collapsed: [] } },
+  // Snapmaker: the U1 tool changer (its four spools on its sides, T1 in use) and a 2.0 A350 under its enclosure.
+  { file: "card-snapmaker-u1", theme: "light", ...FULL, config: { device: "Snapmaker U1", collapsed: [] } },
+  { file: "card-snapmaker-a350", theme: "dark", ...FULL, config: { device: "Snapmaker A350" } },
   { file: "card-finished", theme: "light", ...FULL, config: { device: "X1 Carbon", show_camera: false, show_ams: false }, overrides: finished },
   { file: "card-confirm", theme: "dark", ...FULL, config: { device: "X1 Carbon", show_camera: false }, clicks: ['[data-cmd="stop"]'] },
   { file: "mini-card", theme: "light", ...MINI, config: { device: "X1 Carbon" } },
@@ -31,6 +34,7 @@ export const shots = twins([
   { file: "mini-card-moonraker", theme: "light", ...MINI, config: { device: "Voron 2.4" } },
   { file: "mini-card-prusalink", theme: "dark", ...MINI, config: { device: "Prusa MK4" } },
   { file: "mini-card-creality", theme: "dark", ...MINI, config: { device: "K2 Plus" } },
+  { file: "mini-card-snapmaker", theme: "light", ...MINI, config: { device: "Snapmaker U1" } },
   { file: "mini-card-zoom", theme: "light", ...MINI, width: 460, config: { device: "X1 Carbon", show_camera: false }, clicks: [".zoom"] },
   // Narrow cards: the full card at 6 of 12 columns of a phone's Sections view (~170 px is the mini card's; the full
   // card is shown at 238 px) with the stage, tiles and spools laid out for that width.

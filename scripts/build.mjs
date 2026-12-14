@@ -1,5 +1,5 @@
 // Bundles the ES modules of src/ (entry src/index.js, assembled by scripts/bundle.mjs) into the single file dist/3d-printer-card.js, inlining the integration logos
-// (Bambu Lab, OctoPrint, Moonraker, PrusaLink, Creality) so the card needs no extra resource.
+// (Bambu Lab, OctoPrint, Moonraker, PrusaLink, Creality, Snapmaker) so the card needs no extra resource.
 // Usage: node scripts/build.mjs  (dist/ is not committed: CI and the release workflow build it)
 import { mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -16,7 +16,8 @@ const out = bundle("src/index.js")
   .replace("__IMG_LOGO_OCTOPRINT__", dataUri("octoprint.png"))
   .replace("__IMG_LOGO_MOONRAKER__", dataUri("moonraker.png"))
   .replace("__IMG_LOGO_PRUSALINK__", dataUri("prusalink.png"))
-  .replace("__IMG_LOGO_CREALITY__", dataUri("creality.png"));
+  .replace("__IMG_LOGO_CREALITY__", dataUri("creality.png"))
+  .replace("__IMG_LOGO_SNAPMAKER__", dataUri("snapmaker.png"));
 
 mkdirSync(`${root}dist`, { recursive: true });
 writeFileSync(`${root}dist/3d-printer-card.js`, out);

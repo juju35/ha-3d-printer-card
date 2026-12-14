@@ -3,6 +3,7 @@
 // ---------------------------------------------------------------------------
 import { esc } from "./helpers.js";
 import { CREALITY_KINDS, crealitySvg } from "./creality-picture.js";
+import { SNAPMAKER_KINDS, snapmakerSvg } from "./snapmaker-picture.js";
 
 // The Bambu Lab model of a device (its registry model: "A1", "A1 Mini", "P1S", "X1C", "X1E", "H2D"…) → the drawing
 // that looks like it, null for a model the card does not draw (the generic printer stays).
@@ -162,6 +163,7 @@ const cube = (o, kind) => {
  */
 export const modelSvg = (kind, o) => {
   if (CREALITY_KINDS.has(kind)) return crealitySvg(o, kind);
+  if (SNAPMAKER_KINDS.has(kind)) return snapmakerSvg(o, kind);
   return kind === "a1" || kind === "a1mini" ? slinger(o, kind === "a1mini") : cube(o, kind);
 };
 

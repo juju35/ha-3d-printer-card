@@ -1,7 +1,7 @@
 // ---------------------------------------------------------------------------
 // Integrations
 // ---------------------------------------------------------------------------
-import { IMG_LOGO_BAMBU, IMG_LOGO_CREALITY, IMG_LOGO_MOONRAKER, IMG_LOGO_OCTOPRINT, IMG_LOGO_PRUSALINK } from "./core.js";
+import { IMG_LOGO_BAMBU, IMG_LOGO_CREALITY, IMG_LOGO_MOONRAKER, IMG_LOGO_OCTOPRINT, IMG_LOGO_PRUSALINK, IMG_LOGO_SNAPMAKER } from "./core.js";
 
 // Brand of each supported integration (platform): name, site, logo and accent color of the buttons.
 export const BRANDS = {
@@ -10,6 +10,9 @@ export const BRANDS = {
   moonraker: { name: "Moonraker", site: "https://moonraker.readthedocs.io", logo: IMG_LOGO_MOONRAKER, accent: "#d32f2f" },
   prusalink: { name: "PrusaLink", site: "https://www.prusa3d.com", logo: IMG_LOGO_PRUSALINK, accent: "#fa6831" },
   ha_creality_ws: { name: "Creality", site: "https://www.creality.com", logo: IMG_LOGO_CREALITY, accent: "#5c9a24" },
+  // Snapmaker: the U1 (snapmaker_u1, over Moonraker) and the Snapmaker 2.0 A150 / A250 / A350, J1 and Artisan (snapmaker).
+  snapmaker_u1: { name: "Snapmaker", site: "https://www.snapmaker.com", logo: IMG_LOGO_SNAPMAKER, accent: "#2f80ed" },
+  snapmaker: { name: "Snapmaker", site: "https://www.snapmaker.com", logo: IMG_LOGO_SNAPMAKER, accent: "#2f80ed" },
 };
 // A printer built from the entities of the card's config alone (`entities`), whatever its integration: no logo.
 export const GENERIC_BRAND = { name: "3D printer", site: "", logo: "", accent: "var(--primary-color, #03a9f4)" };
@@ -148,7 +151,51 @@ export const KEYS = {
     side_fan: "fanctl_aux",
     case_fan: "fanctl_chamber",
   },
+  // Snapmaker U1: its four toolheads (T0…T3) share one translation key per sensor, told apart by their name (see
+  // SNAPMAKER_TOOLS); the nozzle shown is the one of the tool in use. Its speed factor (a number) is not mapped to
+  // speed_set, which stands for Creality's speed modes.
+  snapmaker_u1: {
+    print_state: "status",
+    klipper_state: "printer_state",
+    print_progress: "progress",
+    time_remaining: "remaining",
+    print_eta: "end_time",
+    print_start_time: "start_time",
+    print_duration: "elapsed",
+    current_layer: "layer",
+    total_layers: "total_layers",
+    bed_temperature: "bed",
+    bed_target: "bed_target",
+    chamber_temperature: "chamber",
+    filename: "file",
+    filament_used: "length",
+    filament_weight: "weight",
+    speed_factor: "speed",
+    flow_rate: "flow",
+    flow_rate_setpoint: "flow_set",
+    fan_speed: "fan_cooling",
+    fan_speed_setpoint: "fanctl_cooling",
+    current_object: "object",
+    print_preview: "cover",
+    work_light: "light",
+    pause_print: "pause",
+    resume_print: "resume",
+    cancel_print: "stop",
+    active_tool: "active_tool",
+    has_error: "error",
+    online: "online",
+    firmware: "firmware",
+  },
+  snapmaker: {},
 };
+
+// Snapmaker U1 toolheads: [domain, name pattern, part]; the tool's number is the pattern's first group.
+export const SNAPMAKER_TOOLS = [
+  ["sensor", /(^| )t(\d) nozzle temperature$/, "nozzle"],
+  ["sensor", /(^| )t(\d) nozzle target( temperature)?$/, "nozzle_target"],
+  ["number", /(^| )t(\d) (nozzle )?target( temperature| setpoint)?$/, "nozzle_set"],
+  ["sensor", /(^| )t(\d) filament$/, "filament"],
+];
 
 // Creality CFS: translation key → [where, part] (box slot or external spool; filament, color or percent sensor).
 export const CREALITY_CFS = {
@@ -211,6 +258,27 @@ export const NAMES = {
     ["camera", /thumbnail$/, "cover"],
     ["camera", /./, "camera"],
   ],
+  // Snapmaker 2.0, J1, Artisan: one nozzle, or two (dual extruder: Nozzle 1 and Nozzle 2, the left and the right one).
+  snapmaker: [
+    ["sensor", /(^| )status$/, "status"],
+    ["sensor", /(^| )progress$/, "progress"],
+    ["sensor", /(^| )remaining time$/, "remaining"],
+    ["sensor", /(^| )elapsed time$/, "elapsed"],
+    ["sensor", /(^| )file name$/, "file"],
+    ["sensor", /(^| )nozzle temperature$/, "nozzle"],
+    ["sensor", /(^| )nozzle target temperature$/, "nozzle_target"],
+    ["sensor", /nozzle 1 temperature$/, "nozzle_left"],
+    ["sensor", /nozzle 1 target temperature$/, "nozzle_left_target"],
+    ["sensor", /nozzle 2 temperature$/, "nozzle_right"],
+    ["sensor", /nozzle 2 target temperature$/, "nozzle_right_target"],
+    ["sensor", /(^| )bed temperature$/, "bed"],
+    ["sensor", /(^| )bed target temperature$/, "bed_target"],
+    ["binary_sensor", /filament runout$/, "runout"],
+    ["binary_sensor", /(^| )door$/, "door"],
+    ["binary_sensor", /(^| )enclosure$/, "enclosure"],
+  ],
+  // The U1's camera (no translation key): the webcam.
+  snapmaker_u1: [["camera", /webcam/, "camera"]],
 };
 
 // Domains each key may come from: a key found on another domain is left out.
@@ -240,6 +308,8 @@ export const KEY_DOMAINS = {
   speed_set: ["number"],
   flow_set: ["number"],
   fan_heatbreak: ["sensor"],
+  enclosure: ["binary_sensor"],
+  active_tool: ["select"],
 };
 
 // The printer's fans: [name, speed sensor key, fan entity key] (the fan entity, when there is one, opens its controls).
@@ -280,6 +350,8 @@ export const PHASES = {
   moonraker: { standby: "idle", printing: "printing", paused: "paused", complete: "finished", cancelled: "cancelled", error: "error" },
   prusalink: { idle: "idle", ready: "idle", busy: "preparing", printing: "printing", paused: "paused", finished: "finished", stopped: "cancelled", error: "error", attention: "attention" },
   ha_creality_ws: { idle: "idle", printing: "printing", processing: "preparing", "self-testing": "preparing", paused: "paused", completed: "finished", stopped: "cancelled", error: "error", off: "offline" },
+  snapmaker_u1: { standby: "idle", printing: "printing", paused: "paused", complete: "finished", cancelled: "cancelled", error: "error" },
+  snapmaker: { idle: "idle", running: "printing", paused: "paused", stopped: "cancelled", completed: "finished", offline: "offline", unknown: "unknown" },
 };
 // A printer built from `entities` alone: the states of every supported integration, the first one winning.
 PHASES.generic = Object.assign({}, ...Object.values(PHASES).reverse(), { complete: "finished", completed: "finished", cancelled: "cancelled", standby: "idle", ready: "idle", offline: "offline" });
