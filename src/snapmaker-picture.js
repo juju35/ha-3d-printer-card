@@ -83,7 +83,8 @@ const snap2 = (o, kind) => {
     : "";
   const panels = (lit) =>
     `<rect x="${win[0]}" y="${win[1]}" width="${win[2]}" height="${win[3]}" rx="3" fill="${lit ? "rgba(255,200,120,.2)" : SM.amber}"/><path d="M${cx} ${win[1]}v${win[3]}" stroke="${SM.black}" stroke-width="1.5" opacity=".6"/><rect x="${cx - 7}" y="${win[1] + win[3] * 0.62}" width="3" height="22" rx="1.5" fill="#6b7280"/><rect x="${cx + 4}" y="${win[1] + win[3] * 0.62}" width="3" height="22" rx="1.5" fill="#6b7280"/><path d="M${win[0] + 14} ${win[1] + 12} l22 0 l-30 54 l-10 0z" fill="#fff" opacity=".12"/>`;
-  const pts = { screen: [(enc ? ex - 56 : x - 56) + 24, 193], light: [x2 - 34, th + 6], head: [cx + 24, th + 22], bed: [cx - plateW / 2, bedTop + 4], win, crop: enc ? [ex - 60, etop - 6, ew + 66, 242 - etop] : [x - 60, top - 4, k.w + 64, 238 - top] };
+  // The bed's temperature, right-aligned on the bed's middle: clear of the touchscreen at the left.
+  const pts = { screen: [(enc ? ex - 56 : x - 56) + 24, 193], light: [x2 - 34, th + 6], head: [cx + 24, th + 22], bed: [cx + 10, bedTop + 4], win, crop: enc ? [ex - 60, etop - 6, ew + 66, 242 - etop] : [x - 60, top - 4, k.w + 64, 238 - top] };
   const feet = enc ? "" : mFeet(cx - plateW / 2 - 4, cx + plateW / 2 + 4);
   if (o.camera) return { svg: `${feet}${enc ? frame : zs}${screen}`, pts };
   const inner = `${enc ? `<rect x="${win[0]}" y="${win[1]}" width="${win[2]}" height="${win[3]}" rx="3" fill="${o.light ? "#f7f1e2" : "#4a4f56"}"/>` : ""}${
@@ -196,7 +197,7 @@ const u1 = (o) => {
   const shell = `<rect x="${x}" y="${top}" width="${w}" height="${230 - top}" rx="9" fill="${SM.white}" stroke="${SM.whiteEdge}" stroke-width="1.5"/>`;
   const head = `${mScreen(x2 - 64, top + 8, 46, 20, o.status)}<text x="${x + 18}" y="${top + 22}" font-size="8" font-weight="700" fill="#5b636c">snapmaker</text>`;
   const spools = `${sideSpool(x - 4, 104, tools[0])}${sideSpool(x - 4, 168, tools[1])}${sideSpool(x2 + 4, 104, tools[2])}${sideSpool(x2 + 4, 168, tools[3])}`;
-  const pts = { screen: [x2 - 41, top + 18], light: [x2 - 32, top + 46], head: [cx + 24, th + 22], bed: [cx - plateW / 2, bedTop + 4], win, crop: [x - 30, top - 36, w + 60, 234 - top + 36] };
+  const pts = { screen: [x2 - 41, top + 18], light: [x + 120, top + 18], head: [cx + 24, th + 22], bed: [cx - plateW / 2, bedTop + 4], win, crop: [x - 30, top - 36, w + 60, 234 - top + 36] };
   const feet = mFeet(x + 10, x2 - 10);
   const opening = `<rect x="${win[0] - 4}" y="${win[1] - 4}" width="${win[2] + 8}" height="${win[3] + 8}" rx="5" fill="none" stroke="${SM.black}" stroke-width="5"/>`;
   if (o.camera) return { svg: `${feet}${tubes}${shell}${head}${opening}${spools}`, pts };
