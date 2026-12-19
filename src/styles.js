@@ -335,8 +335,8 @@ export const FULL_STYLE = `
   .ams.bambu .unit { padding: 10px; border-radius: 14px; background: var(--secondary-background-color, rgba(127,127,127,.09)); }
   .ams.bambu .unit-head { flex-wrap: wrap; gap: 5px; margin-bottom: 8px; }
   .ams.bambu .unit-name { font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }
-  .ams.bambu .hum, .ams.bambu .slot { background: var(--ha-card-background, var(--card-background-color)); }
-  .ams.bambu .hum { padding: 3px 7px; border-radius: 12px; color: var(--primary-text-color); }
+  .ams.bambu .unit-head .hum, .ams.bambu .slot { background: var(--ha-card-background, var(--card-background-color)); }
+  .ams.bambu .unit-head .hum { padding: 3px 7px; border-radius: 12px; color: var(--primary-text-color); }
   .ams.bambu .dry { order: 1; padding-block: 3px; white-space: normal; }
   .ams.bambu .slot { gap: 3px; padding: 7px 4px; }
   .ams.bambu .slot.empty { background: transparent; border: 1px dashed var(--divider-color); }
