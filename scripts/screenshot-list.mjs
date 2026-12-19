@@ -12,6 +12,8 @@ const MINI = { type: "printer-3d-mini-card", width: 380 };
 export const shots = twins([
   { file: "card", theme: "light", ...FULL, config: { device: "X1 Carbon", collapsed: [] } },
   { file: "card-camera", theme: "dark", ...FULL, config: { device: "X1 Carbon", media_view: "camera", show_ams: false, show_job: false } },
+  // camera_layout: wide: the camera at full width, the AMS in use and the Wi-Fi under it.
+  { file: "card-camera-wide", theme: "dark", ...FULL, config: { device: "X1 Carbon", media_view: "camera", camera_layout: "wide", show_job: false } },
   // Bambu Lab A1 with its AMS Lite: the model drawn with its live data, the camera through its frame, the controls
   // blocked by the hybrid mode, the plug's 24 h history.
   { file: "card-a1", theme: "light", ...FULL, config: { device: "Bambu A1", power_entity: "switch.a1_plug" } },

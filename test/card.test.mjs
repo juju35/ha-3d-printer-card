@@ -609,7 +609,7 @@ test("the illustrated header: printer on its bench, status and progress, brand b
   assert.doesNotMatch(h, /class="header"/);
   assert.match(html(newCard({}, makeHass({ "sensor.x1_carbon_print_status": { state: "idle" } }))), /type-icon idle"/);
   const classic = html(newCard({ illustration: false }));
-  assert.match(classic, /class="header bambu"/);
+  assert.match(classic, /class="header"/);
   assert.doesNotMatch(classic, /class="banner/);
   const mini = html(newCard({}, makeHass(), pc.PrinterMiniCard));
   assert.match(mini, /class="banner has-zoom ph-printing/);
@@ -844,7 +844,8 @@ test("the model stage: the printer drawn with its live data placed on it, the pr
   assert.doesNotMatch(html(newCard({ device: "Prusa MK4" })), /class="media model/);
 });
 
-test("the Bambu camera fills a dedicated frame and returns to the model", () => {
+// A card with a live camera player stub, the elements it appends collected.
+const cameraCard = (config) => {
   const added = [];
   const own = load();
   own.window.customElements.define(
@@ -861,13 +862,17 @@ test("the Bambu camera fills a dedicated frame and returns to the model", () => 
   );
   const card = new own.PrinterCard();
   card.appendChild = (el) => added.push(el);
-  card.setConfig({ device: "Bambu A1", media_view: "camera" });
+  card.setConfig({ device: "Bambu A1", media_view: "camera", ...config });
   card.hass = makeHass();
+  return { card, added };
+};
+
+test("the model stage's camera shows through the printer's window, filling it", () => {
+  const { card, added } = cameraCard({});
   const h = card.shadowRoot.innerHTML;
   assert.match(h, /class="media model camera-in clickable"/);
-  assert.match(h, /class="media model camera-in clickable"[^>]+data-entity="camera.bambu_a1_camera"/);
-  assert.match(h, /class="mbox[^"]* wide-camera"/);
-  assert.match(h, /<div class="mwin" style=""><img class="pic"[^>]*><slot name="live"><\/slot>/);
+  assert.doesNotMatch(h, /class="mbox[^"]* wide-camera"|<div class="camera-info">/);
+  assert.match(h, /<div class="mwin" style="left:24%;top:15.63%;width:52%;height:48.75%"><img class="pic"[^>]*><slot name="live"><\/slot>/);
   assert.equal(added[0].fitMode, "cover");
   // The temperatures move into the window's corners; the buttons switch back to the drawing and open the camera.
   assert.match(h, /class="mpill thermal at-goal r glass"[^>]*data-entity="sensor.bambu_a1_nozzle_temperature"/);
@@ -875,13 +880,40 @@ test("the Bambu camera fills a dedicated frame and returns to the model", () => 
   assert.match(h, /data-entity="camera.bambu_a1_camera" title="Open the camera"/);
   click(card, { action: "media_view", view: "print" });
   assert.equal(added[0].removed, true);
+});
+
+test("camera_layout: wide fills a 16:9 frame, the AMS and Wi-Fi under it, and returns to the model", () => {
+  const { card, added } = cameraCard({ camera_layout: "wide" });
+  const h = card.shadowRoot.innerHTML;
+  assert.match(h, /class="media model camera-in clickable"[^>]+data-entity="camera.bambu_a1_camera"/);
+  assert.match(h, /class="mbox[^"]* wide-camera"/);
+  assert.doesNotMatch(h, /<svg class="mscene"/);
+  assert.match(h, /<div class="mwin" style=""><img class="pic"[^>]*><slot name="live"><\/slot>/);
+  assert.equal(added[0].fitMode, "cover");
+  assert.match(h, /class="mpill thermal at-goal glass" style="left:8px;bottom:8px"[^>]*data-entity="sensor.bambu_a1_nozzle_temperature"/);
+  assert.match(h, /<div class="camera-info"><div class="camera-ams">[^<]+<i /);
+  assert.match(h, /class="camera-info">[\s\S]*data-entity="sensor.bambu_a1_wi_fi_signal"/);
+  click(card, { action: "media_view", view: "print" });
+  assert.equal(added[0].removed, true);
   assert.doesNotMatch(card.shadowRoot.innerHTML, /class="mbox[^"]* wide-camera"/);
 });
 
-test("the Bambu camera respects hidden overlays and keeps the material summary", () => {
-  const h = html(newCard({ media_view: "camera", show_ams: false, show_temperatures: false, show_light: false }));
+test("the wide camera respects hidden overlays and keeps the material summary", () => {
+  const h = html(newCard({ media_view: "camera", camera_layout: "wide", show_ams: false, show_temperatures: false, show_light: false }));
+  assert.match(h, /class="mbox[^"]* wide-camera"/);
   assert.doesNotMatch(h, /class="camera-ams"|class="mpill thermal|class="mlight|data-section="ams"/);
   assert.match(h, /class="summary"><b>86\.4\s*g · 28\.91\s*m<\/b>/);
+});
+
+test("section titles: a folded section sums itself up, an unfolded one does not repeat it", () => {
+  const folded = html(newCard({ collapsed: ["ams"] }));
+  assert.match(folded, /data-section="ams" aria-expanded="false">[\s\S]*?<span>Filaments<\/span><span class="summary"><i /);
+  const open = html(newCard({ collapsed: [], show_history: true }));
+  assert.match(open, /data-section="ams" aria-expanded="true">[\s\S]*?<span>Filaments<\/span><svg/);
+  assert.doesNotMatch(open, /· 1 AMS/);
+  assert.match(open, /<span>Objects · 3 \/ 4<\/span>/);
+  assert.match(open, /<span>History · 24 h<\/span>/);
+  assert.match(html(newCard({ show_history: true, collapsed: ["history"] })), /<span>History · 24 h<\/span><svg/);
 });
 
 test("Bambu AMS distinguishes unavailable remaining filament from an actual zero", () => {

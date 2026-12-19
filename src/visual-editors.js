@@ -100,7 +100,7 @@ export class PrinterCardEditor extends PrinterEditorBase {
   }
 
   static get defaults() {
-    return { collapsed: DEFAULT_COLLAPSED, illustration_theme: "auto", printer_picture: "model", media_view: "print", camera_view: "live", preview_progress: "layer" };
+    return { collapsed: DEFAULT_COLLAPSED, illustration_theme: "auto", printer_picture: "model", media_view: "print", camera_layout: "window", camera_view: "live", preview_progress: "layer" };
   }
 
   static extraFields(tr, config = {}) {
@@ -114,6 +114,7 @@ export class PrinterCardEditor extends PrinterEditorBase {
         selector: { select: { multiple: true, mode: "list", options: sections.map((value) => ({ value, label: tr(value) })) } },
       },
       { name: "media_view", selector: { select: { mode: "dropdown", options: ["print", "camera"].map((value) => ({ value, label: tr(`media_${value}`) })) } } },
+      { name: "camera_layout", selector: { select: { mode: "dropdown", options: ["window", "wide"].map((value) => ({ value, label: tr(`layout_${value}`) })) } } },
       { name: "preview_progress", selector: { select: { mode: "dropdown", options: ["layer", "percent"].map((value) => ({ value, label: tr(`preview_${value}`) })) } } },
       { name: "camera_view", selector: { select: { mode: "dropdown", options: ["live", "auto"].map((value) => ({ value, label: tr(`camera_${value}`) })) } } },
       { name: "camera_entity", selector: { entity: { domain: ["camera", "image"] } } },
