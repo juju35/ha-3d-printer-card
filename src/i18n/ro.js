@@ -142,4 +142,7 @@ export default {
   confirm_skip: "Omiteți {object} pe {name}? Nu va fi imprimat.",
   show_fans: "Afișează ventilatoarele",
   show_objects: "Afișează obiectele imprimării (pentru a omite unul)",
+  cost: "Cost",
+  filament_price: "Prețul filamentului pe kg (opțional)",
+  energy_price: "Prețul energiei pe kWh (opțional)",
 };

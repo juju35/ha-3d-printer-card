@@ -142,4 +142,7 @@ export default {
   confirm_skip: "Hoppa över {object} på {name}? Det skrivs inte ut.",
   show_fans: "Visa fläktarna",
   show_objects: "Visa utskriftens objekt (för att hoppa över ett)",
+  cost: "Kostnad",
+  filament_price: "Filamentpris per kg (valfritt)",
+  energy_price: "Elpris per kWh (valfritt)",
 };

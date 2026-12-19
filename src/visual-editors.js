@@ -118,6 +118,8 @@ export class PrinterCardEditor extends PrinterEditorBase {
       { name: "preview_progress", selector: { select: { mode: "dropdown", options: ["layer", "percent"].map((value) => ({ value, label: tr(`preview_${value}`) })) } } },
       { name: "camera_view", selector: { select: { mode: "dropdown", options: ["live", "auto"].map((value) => ({ value, label: tr(`camera_${value}`) })) } } },
       { name: "camera_entity", selector: { entity: { domain: ["camera", "image"] } } },
+      { name: "filament_price", selector: { number: { min: 0, max: 500, step: 0.5, mode: "box" } } },
+      { name: "energy_price", selector: { number: { min: 0, max: 5, step: 0.01, mode: "box" } } },
     ];
   }
 }

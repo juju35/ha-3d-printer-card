@@ -143,4 +143,7 @@ export default {
   confirm_skip: "Skip {object} on {name}? It will not be printed.",
   show_fans: "Show the fans",
   show_objects: "Show the print's objects (to skip one)",
+  cost: "Cost",
+  filament_price: "Filament price per kg (optional)",
+  energy_price: "Electricity price per kWh (optional)",
 };

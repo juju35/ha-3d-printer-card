@@ -10,7 +10,8 @@ const FULL = { type: "printer-3d-card", width: 460 };
 const MINI = { type: "printer-3d-mini-card", width: 380 };
 
 export const shots = twins([
-  { file: "card", theme: "light", ...FULL, config: { device: "X1 Carbon", collapsed: [] } },
+  // The job's cost from the filament price (filament_price).
+  { file: "card", theme: "light", ...FULL, config: { device: "X1 Carbon", collapsed: [], filament_price: 20 } },
   { file: "card-camera", theme: "dark", ...FULL, config: { device: "X1 Carbon", media_view: "camera", show_ams: false, show_job: false } },
   // camera_layout: wide: the camera at full width, the AMS in use and the Wi-Fi under it.
   { file: "card-camera-wide", theme: "dark", ...FULL, config: { device: "X1 Carbon", media_view: "camera", camera_layout: "wide", show_job: false } },
@@ -29,6 +30,10 @@ export const shots = twins([
   // Snapmaker: the U1 tool changer (its four spools on its sides, T1 in use) and a 2.0 A350 under its enclosure.
   { file: "card-snapmaker-u1", theme: "light", ...FULL, config: { device: "Snapmaker U1", collapsed: [] } },
   { file: "card-snapmaker-a350", theme: "dark", ...FULL, config: { device: "Snapmaker A350" } },
+  // Elegoo Centauri Carbon 2 with its Canvas, Anycubic Kobra 3 with its ACE Pro, Dremel 3D45.
+  { file: "card-elegoo", theme: "light", ...FULL, config: { device: "Centauri Carbon", collapsed: [] } },
+  { file: "card-anycubic", theme: "dark", ...FULL, config: { device: "Kobra 3", collapsed: [] } },
+  { file: "card-dremel", theme: "light", ...FULL, config: { device: "Dremel 3D45" } },
   { file: "card-finished", theme: "light", ...FULL, config: { device: "X1 Carbon", show_camera: false, show_ams: false }, overrides: finished },
   { file: "card-confirm", theme: "dark", ...FULL, config: { device: "X1 Carbon", show_camera: false }, clicks: ['[data-cmd="stop"]'] },
   { file: "mini-card", theme: "light", ...MINI, config: { device: "X1 Carbon" } },

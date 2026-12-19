@@ -142,4 +142,7 @@ export default {
   confirm_skip: "Přeskočit {object} na {name}? Nebude vytištěn.",
   show_fans: "Zobrazit ventilátory",
   show_objects: "Zobrazit objekty tisku (k přeskočení)",
+  cost: "Cena",
+  filament_price: "Cena filamentu za kg (volitelné)",
+  energy_price: "Cena elektřiny za kWh (volitelné)",
 };

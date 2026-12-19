@@ -142,4 +142,7 @@ export default {
   confirm_skip: "{object} auf {name} überspringen? Es wird nicht gedruckt.",
   show_fans: "Lüfter anzeigen",
   show_objects: "Objekte des Drucks anzeigen (zum Überspringen)",
+  cost: "Kosten",
+  filament_price: "Filamentpreis pro kg (optional)",
+  energy_price: "Strompreis pro kWh (optional)",
 };

@@ -1,5 +1,5 @@
 // Mock Home Assistant registries and states shaped like the Bambu Lab (an X1 Carbon with its AMS), OctoPrint,
-// Moonraker (a Klipper printer), PrusaLink, Creality and Snapmaker integrations, used by the tests and to render the screenshots.
+// Moonraker (a Klipper printer), PrusaLink, Creality, Snapmaker, Elegoo, Anycubic and Dremel integrations, used by the tests and to render the screenshots.
 // Every time is relative to NOW, the moment the screenshot harness freezes the page clock at, so the captures do not
 // change from one run to the next. Names are neutral.
 export const NOW = Date.parse("2026-06-12T13:05:00Z");
@@ -374,6 +374,87 @@ sm2("binary_sensor.snapmaker_a350_door", "off");
 sm2("binary_sensor.snapmaker_a350_enclosure", "on");
 
 // State overrides for the animated states of the X1 Carbon (one GIF each).
+// Elegoo Centauri Carbon 2 (custom, elegoo_printer): its entities named in English (no translation key but the print
+// status), times in milliseconds, its Canvas with four slots (A2 in use, tray 1 from 0).
+device("cc", "Centauri Carbon", "Centauri Carbon 2", "elegoo_printer");
+const el = (domain, suffix, name, state, attributes = {}, key = null) =>
+  entity(`${domain}.centauri_carbon_${suffix}`, "cc", "elegoo_printer", key, state, { friendly_name: `Centauri Carbon ${name}`, ...attributes });
+el("sensor", "print_status", "Print Status", "printing", {}, "print_status");
+el("sensor", "percent_complete", "Percent Complete", "58", { unit_of_measurement: "%" });
+el("sensor", "remaining_print_time", "Remaining Print Time", "3120000", { unit_of_measurement: "ms", device_class: "duration" });
+el("sensor", "current_print_time", "Current Print Time", "4300000", { unit_of_measurement: "ms", device_class: "duration" });
+el("sensor", "end_time", "End Time", at(52), { device_class: "timestamp" }, "end_time");
+el("sensor", "current_layer", "Current Layer", "112");
+el("sensor", "total_layers", "Total Layers", "190");
+el("sensor", "nozzle_temperature", "Nozzle Temperature", "219.8", { unit_of_measurement: "°C" });
+el("sensor", "target_nozzle_temp", "Target Nozzle Temp", "220", { unit_of_measurement: "°C" });
+el("sensor", "bed_temperature", "Bed Temperature", "60.2", { unit_of_measurement: "°C" });
+el("sensor", "target_bed_temp", "Target Bed Temp", "60", { unit_of_measurement: "°C" });
+el("sensor", "box_temp", "Box Temp", "34.1", { unit_of_measurement: "°C" });
+el("sensor", "file_name", "File Name", "headphone_stand.gcode");
+el("sensor", "print_speed", "Print Speed", "100", { unit_of_measurement: "%" });
+el("sensor", "model_fan_speed", "Model Fan Speed", "80", { unit_of_measurement: "%" });
+el("sensor", "active_tray_id", "Active Tray ID", "1");
+el("image", "cover_image", "Cover Image", at(-71), { entity_picture: PREVIEW_STAND });
+el("camera", "chamber_camera", "Chamber Camera", "idle", { entity_picture: CAMERA_VIEW });
+el("light", "chamber_light", "Chamber Light", "on");
+el("button", "pause_print", "Pause Print", "unknown");
+el("button", "resume_print", "Resume Print", "unavailable");
+el("button", "stop_print", "Stop Print", "unknown");
+[["PLA", "#e5484d", "ELEGOO PLA"], ["PLA", "#f2f2f2", "ELEGOO PLA"], ["PETG", "#2a7bd4", "Rapid PETG"], null].forEach((f, i) => {
+  el("sensor", `a${i + 1}_attributes`, `A${i + 1} Attributes`, f ? f[0] : "unknown");
+  el("sensor", `a${i + 1}_color`, `A${i + 1} Color`, f ? f[1] : "unknown");
+  el("sensor", `a${i + 1}_name`, `A${i + 1} Name`, f ? f[2] : "unknown");
+});
+
+// Anycubic Kobra 3 with an ACE Pro (custom, anycubic_cloud): the ACE's four slots in the spool_info attribute of
+// one sensor (colors as [r, g, b]).
+device("kobra", "Kobra 3", "Anycubic Kobra 3", "anycubic_cloud");
+const ac = (id, key, state, attributes = {}) => entity(id, "kobra", "anycubic_cloud", key, state, attributes);
+ac("sensor.kobra_3_job_state", "job_state", "printing");
+ac("sensor.kobra_3_job_progress", "job_progress", "36", { unit_of_measurement: "%" });
+ac("sensor.kobra_3_job_time_remaining", "job_time_remaining", "96", { unit_of_measurement: "min", device_class: "duration" });
+ac("sensor.kobra_3_job_time_elapsed", "job_time_elapsed", "54", { unit_of_measurement: "min", device_class: "duration" });
+ac("sensor.kobra_3_job_current_layer", "job_current_layer", "64");
+ac("sensor.kobra_3_job_total_layers", "job_total_layers", "176");
+ac("sensor.kobra_3_curr_nozzle_temp", "curr_nozzle_temp", "210", { unit_of_measurement: "°C" });
+ac("sensor.kobra_3_target_nozzle_temp", "target_nozzle_temp", "210", { unit_of_measurement: "°C" });
+ac("sensor.kobra_3_curr_hotbed_temp", "curr_hotbed_temp", "60", { unit_of_measurement: "°C" });
+ac("sensor.kobra_3_target_hotbed_temp", "target_hotbed_temp", "60", { unit_of_measurement: "°C" });
+ac("sensor.kobra_3_job_name", "job_name", "cable_organizer");
+ac("sensor.kobra_3_print_speed_pct", "print_speed_pct", "100", { unit_of_measurement: "%" });
+ac("button.kobra_3_pause_print", "pause_print", "unknown");
+ac("button.kobra_3_resume_print", "resume_print", "unavailable");
+ac("button.kobra_3_cancel_print", "cancel_print", "unknown");
+ac("sensor.kobra_3_ace_current_temperature", "ace_current_temperature", "31", { unit_of_measurement: "°C" });
+ac("sensor.kobra_3_ace_spools", "ace_spools", "active", {
+  spool_info: [
+    { material_type: "PLA", color: [255, 196, 0], status: 5, spool_loaded: true },
+    { material_type: "PLA", color: [30, 30, 30], status: 5, spool_loaded: true },
+    { material_type: "PETG", color: [46, 158, 91], status: 5, spool_loaded: true },
+    { material_type: "", color: [0, 0, 0], status: 0, spool_loaded: false },
+  ],
+});
+
+// Dremel 3D45 (core, dremel_3d_printer): its camera and door named in English.
+device("d45", "Dremel 3D45", "3D45", "dremel_3d_printer");
+const dr = (id, key, state, attributes = {}) => entity(id, "d45", "dremel_3d_printer", key, state, attributes);
+dr("sensor.dremel_3d45_job_phase", "job_phase", "building");
+dr("sensor.dremel_3d45_progress", "progress", "71", { unit_of_measurement: "%" });
+dr("sensor.dremel_3d45_completion_time", "completion_time", at(38), { device_class: "timestamp" });
+dr("sensor.dremel_3d45_elapsed_time", "elapsed_time", "5520", { unit_of_measurement: "s", device_class: "duration" });
+dr("sensor.dremel_3d45_extruder", "extruder", "229", { unit_of_measurement: "°C" });
+dr("sensor.dremel_3d45_target_extruder_temperature", "target_extruder_temperature", "230", { unit_of_measurement: "°C" });
+dr("sensor.dremel_3d45_platform_temperature", "platform_temperature", "60", { unit_of_measurement: "°C" });
+dr("sensor.dremel_3d45_target_platform_temperature", "target_platform_temperature", "60", { unit_of_measurement: "°C" });
+dr("sensor.dremel_3d45_job_name", "job_name", "pencil_cup");
+dr("sensor.dremel_3d45_filament", "filament", "PLA");
+dr("button.dremel_3d45_pause_job", "pause_job", "unknown");
+dr("button.dremel_3d45_resume_job", "resume_job", "unknown");
+dr("button.dremel_3d45_cancel_job", "cancel_job", "unknown");
+entities["camera.dremel_3d45_camera"] = { entity_id: "camera.dremel_3d45_camera", device_id: "d45", platform: "dremel_3d_printer", translation_key: null };
+states["camera.dremel_3d45_camera"] = { entity_id: "camera.dremel_3d45_camera", state: "idle", attributes: { friendly_name: "Dremel 3D45 Camera", entity_picture: CAMERA_VIEW } };
+
 const s = (id, state, attributes) => ({ [id]: { ...states[id], state: String(state), ...(attributes ? { attributes: { ...states[id].attributes, ...attributes } } : {}) } });
 export const printing = {};
 export const preparing = {

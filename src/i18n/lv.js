@@ -142,4 +142,7 @@ export default {
   confirm_skip: "Izlaist {object} uz {name}? Tas netiks drukāts.",
   show_fans: "Rādīt ventilatorus",
   show_objects: "Rādīt drukas objektus (lai izlaistu)",
+  cost: "Izmaksas",
+  filament_price: "Filamenta cena par kg (neobligāti)",
+  energy_price: "Elektrības cena par kWh (neobligāti)",
 };

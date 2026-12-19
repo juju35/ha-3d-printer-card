@@ -17,7 +17,10 @@ const out = bundle("src/index.js")
   .replace("__IMG_LOGO_MOONRAKER__", dataUri("moonraker.png"))
   .replace("__IMG_LOGO_PRUSALINK__", dataUri("prusalink.png"))
   .replace("__IMG_LOGO_CREALITY__", dataUri("creality.png"))
-  .replace("__IMG_LOGO_SNAPMAKER__", dataUri("snapmaker.png"));
+  .replace("__IMG_LOGO_SNAPMAKER__", dataUri("snapmaker.png"))
+  .replace("__IMG_LOGO_ELEGOO__", dataUri("elegoo.png"))
+  .replace("__IMG_LOGO_ANYCUBIC__", dataUri("anycubic.png"))
+  .replace("__IMG_LOGO_DREMEL__", dataUri("dremel.png"));
 
 mkdirSync(`${root}dist`, { recursive: true });
 writeFileSync(`${root}dist/3d-printer-card.js`, out);

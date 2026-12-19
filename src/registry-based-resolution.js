@@ -1,7 +1,7 @@
 // ---------------------------------------------------------------------------
 // Registry-based resolution
 // ---------------------------------------------------------------------------
-import { BRANDS, CREALITY_CFS, KEYS, KEY_DOMAINS, KLIPPER_OVER, KLIPPER_PHASES, NAMES, PHASES, SNAPMAKER_TOOLS } from "./integrations.js";
+import { ACE_SLOTS, ANYCUBIC_ACE, BRANDS, CREALITY_CFS, ELEGOO_SLOTS, KEYS, KEY_DOMAINS, KLIPPER_OVER, KLIPPER_PHASES, NAMES, PHASE_WORDS, PHASES, SNAPMAKER_TOOLS } from "./integrations.js";
 import { valid } from "./helpers.js";
 
 // The text an entity is recognized by: its friendly name and its entity id, lower case, words apart.
@@ -55,6 +55,50 @@ export const snapmakerTools = (deviceId, tools) => {
     trays.push(t.filament);
   }
   return { ams: trays.length ? [{ id: `${deviceId}-tools`, name: "U1", model: "U1", e: {}, trays }] : [], parts };
+};
+
+// An Elegoo Canvas slot sensor: { slot, part } (slot 1…4; part: filament, color or name), told by its name
+// ("A2 Color"), null for any other entity.
+export const elegooSlot = (hass, e, domain) => {
+  for (const n of namesOf(hass, e)) {
+    for (const [d, re, part] of ELEGOO_SLOTS) {
+      const m = d === domain && re.exec(n);
+      if (m) return { slot: +m[2], part };
+    }
+  }
+  return null;
+};
+
+// The Canvas as one unit of its slots, each known by its "Attributes" sensor (else its color sensor); `parts` tells
+// trayState where its color and name are, and which tray id the active tray sensor names (from 0).
+export const elegooCanvas = (deviceId, slots, active) => {
+  const parts = {};
+  const trays = [];
+  for (const [n, p] of [...slots.entries()].sort((a, b) => a[0] - b[0])) {
+    const id = p.filament || p.color || p.name;
+    if (!id || n < 1 || n > 4) continue;
+    parts[id] = { canvas: true, color: p.color, name: p.name, index: n - 1, active };
+    trays.push(id);
+  }
+  return { ams: trays.length ? [{ id: `${deviceId}-canvas`, name: "Canvas", model: "Canvas", e: {}, trays }] : [], parts };
+};
+
+// The Anycubic ACE units: one per spools sensor, its four slots as `<sensor>#<index>` (trayState reads the slot from
+// the sensor's spool_info list), its temperature in the unit.
+export const anycubicAce = (deviceId, units) => {
+  const parts = {};
+  const ams = [];
+  for (const [n, u] of [...units.entries()].sort((a, b) => a[0] - b[0])) {
+    if (!u.spools) continue;
+    const trays = [];
+    for (let i = 0; i < ACE_SLOTS; i++) {
+      const id = `${u.spools}#${i}`;
+      parts[id] = { ace: u.spools, index: i };
+      trays.push(id);
+    }
+    ams.push({ id: `${deviceId}-ace-${n}`, name: n > 1 ? `ACE ${n}` : "ACE", model: "ACE", e: u.ams_temp ? { ams_temp: u.ams_temp } : {}, trays });
+  }
+  return { ams, parts };
 };
 
 export const _cache = new WeakMap();
@@ -136,6 +180,24 @@ export const resolve = (hass) => {
       byDevice.set(e.device_id, item);
       continue;
     }
+    const ace = e.platform === "anycubic_cloud" && ANYCUBIC_ACE[e.translation_key];
+    if (ace) {
+      const item = byDevice.get(e.device_id) || { platform: e.platform, e: {}, trays: [], spools: [] };
+      const u = (item.ace ??= new Map()).get(ace[0]) || {};
+      u[ace[1]] ??= e.entity_id;
+      item.ace.set(ace[0], u);
+      byDevice.set(e.device_id, item);
+      continue;
+    }
+    const slot = e.platform === "elegoo_printer" && elegooSlot(hass, e, domain);
+    if (slot) {
+      const item = byDevice.get(e.device_id) || { platform: e.platform, e: {}, trays: [], spools: [] };
+      const sl = (item.canvas ??= new Map()).get(slot.slot) || {};
+      sl[slot.part] ??= e.entity_id;
+      item.canvas.set(slot.slot, sl);
+      byDevice.set(e.device_id, item);
+      continue;
+    }
     const tool = e.platform === "snapmaker_u1" && snapmakerTool(hass, e, domain);
     if (tool) {
       const item = byDevice.get(e.device_id) || { platform: e.platform, e: {}, trays: [], spools: [] };
@@ -172,6 +234,8 @@ export const resolve = (hass) => {
         for (const [n, t] of item.tools) if (n <= 3) tools[n] = t;
         Object.assign(p, { tools }, snapmakerTools(id, item.tools));
       }
+      if (item.ace) Object.assign(p, anycubicAce(id, item.ace));
+      if (item.canvas) Object.assign(p, elegooCanvas(id, item.canvas, item.e.active_tray));
       if (!p.e.speed && p.e.speed_pct) p.e.speed = p.e.speed_pct;
       printers.push(p);
     } else if (item.trays.length || item.spools.length) {
@@ -197,6 +261,25 @@ export const trayState = (states, dev, id) => {
   const s = states[id];
   const parts = dev.parts?.[id];
   if (!parts) return s;
+  // An Anycubic ACE slot: an item of its spools sensor's spool_info (material_type, color as [r, g, b], spool_loaded).
+  if (parts.ace) {
+    const info = states[parts.ace]?.attributes?.spool_info;
+    const x = Array.isArray(info) ? info[parts.index] : null;
+    const rgb = Array.isArray(x?.color) && x.color.length >= 3 ? `#${x.color.slice(0, 3).map((c) => Math.max(0, Math.min(255, Math.round(Number(c) || 0))).toString(16).padStart(2, "0")).join("")}` : undefined;
+    const empty = !x || x.spool_loaded === false;
+    return { entity_id: parts.ace, state: empty ? "empty" : "unknown", attributes: { type: empty ? undefined : x.material_type || undefined, color: empty ? undefined : rgb, empty, active: false } };
+  }
+  // An Elegoo Canvas slot: its type (the Attributes sensor's state), its color and its name sensors; in use when the
+  // active tray sensor names it.
+  if (parts.canvas) {
+    const blank = (v) => v === undefined || v === null || ["", "unknown", "unavailable", "none"].includes(String(v).trim().toLowerCase());
+    const type = s && s.entity_id !== parts.color && s.entity_id !== parts.name && !blank(s.state) ? s.state : undefined;
+    const color = states[parts.color];
+    const name = states[parts.name];
+    const empty = !type && blank(color?.state) && blank(name?.state);
+    const tray = states[parts.active]?.state;
+    return { entity_id: id, state: !blank(name?.state) ? name.state : type || "unknown", attributes: { type, color: empty || blank(color?.state) ? undefined : color.state, empty, active: !blank(tray) && Number(tray) === parts.index } };
+  }
   // A Snapmaker U1 tool: its filament sensor ("PLA Basic", or "Empty"; material, color, loaded), in use when the active
   // tool select names it.
   if (parts.tool !== undefined) {
@@ -294,6 +377,12 @@ export const findPrinter = (hass, config) => {
 
 // Phase of the printer: printing, preparing, paused, attention, stopping, finished, failed, cancelled, error, idle,
 // offline or unknown.
+export const guessPhase = (state) => {
+  const v = String(state ?? "").toLowerCase().replace(/[\s-]+/g, "_");
+  for (const [phase, words] of PHASE_WORDS) if (words.some((w) => v.includes(w))) return phase;
+  return "unknown";
+};
+
 export const phaseOf = (dev, states) => {
   const s = states[dev.e.status];
   const table = PHASES[dev.platform] || {};
@@ -301,7 +390,7 @@ export const phaseOf = (dev, states) => {
   const klipper = valid(k) ? KLIPPER_PHASES[String(k.state).toLowerCase()] : undefined;
   if (s?.state === "unavailable") return "offline";
   if (KLIPPER_OVER.has(klipper)) return klipper;
-  if (valid(s)) return table[String(s.state).toLowerCase()] ?? "unknown";
+  if (valid(s)) return table[String(s.state).toLowerCase()] ?? guessPhase(s.state);
   if (k?.state === "unavailable") return "offline";
   return klipper ?? "unknown";
 };

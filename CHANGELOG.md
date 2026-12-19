@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.10.0 - 2026-12-19
+
+### Features
+- Elegoo printers (elegoo_printer): Centauri Carbon and Neptune 4 drawn as themselves, the Canvas slots A1–A4 with the one in use, times in milliseconds, the chamber camera and light, pause / resume / stop.
+- Anycubic printers (anycubic_cloud): Kobra 2 / 3 / 3 Max and Kobra S1 drawn as themselves, the ACE units' four slots and temperature, job image, pause / resume / cancel.
+- Dremel printers (dremel_3d_printer): 3D20, 3D40 and 3D45 drawn as themselves, with their camera, door, job and temperatures.
+- Job cost: new `filament_price` and `energy_price` options add the cost of the print so far to the print job section (weight at the filament price, time printed at the plug's power).
+- A printer state that no integration table knows is guessed from its words instead of « unknown ».
+
 ## 1.9.0 - 2026-12-19
 
 ### Features

@@ -1,7 +1,7 @@
 // ---------------------------------------------------------------------------
 // Integrations
 // ---------------------------------------------------------------------------
-import { IMG_LOGO_BAMBU, IMG_LOGO_CREALITY, IMG_LOGO_MOONRAKER, IMG_LOGO_OCTOPRINT, IMG_LOGO_PRUSALINK, IMG_LOGO_SNAPMAKER } from "./core.js";
+import { IMG_LOGO_ANYCUBIC, IMG_LOGO_BAMBU, IMG_LOGO_CREALITY, IMG_LOGO_DREMEL, IMG_LOGO_ELEGOO, IMG_LOGO_MOONRAKER, IMG_LOGO_OCTOPRINT, IMG_LOGO_PRUSALINK, IMG_LOGO_SNAPMAKER } from "./core.js";
 
 // Brand of each supported integration (platform): name, site, logo and accent color of the buttons.
 export const BRANDS = {
@@ -13,6 +13,11 @@ export const BRANDS = {
   // Snapmaker: the U1 (snapmaker_u1, over Moonraker) and the Snapmaker 2.0 A150 / A250 / A350, J1 and Artisan (snapmaker).
   snapmaker_u1: { name: "Snapmaker", site: "https://www.snapmaker.com", logo: IMG_LOGO_SNAPMAKER, accent: "#2f80ed" },
   snapmaker: { name: "Snapmaker", site: "https://www.snapmaker.com", logo: IMG_LOGO_SNAPMAKER, accent: "#2f80ed" },
+  // Elegoo Centauri and Neptune printers (elegoo_printer, SDCP), Anycubic Kobra printers and their ACE (anycubic_cloud),
+  // Dremel 3D20 / 3D40 / 3D45 (the core dremel_3d_printer).
+  elegoo_printer: { name: "Elegoo", site: "https://www.elegoo.com", logo: IMG_LOGO_ELEGOO, accent: "#1f7ae0" },
+  anycubic_cloud: { name: "Anycubic", site: "https://www.anycubic.com", logo: IMG_LOGO_ANYCUBIC, accent: "#3a6fd8" },
+  dremel_3d_printer: { name: "Dremel", site: "https://www.dremel.com", logo: IMG_LOGO_DREMEL, accent: "#ef7d00" },
 };
 // A printer built from the entities of the card's config alone (`entities`), whatever its integration: no logo.
 export const GENERIC_BRAND = { name: "3D printer", site: "", logo: "", accent: "var(--primary-color, #03a9f4)" };
@@ -187,7 +192,66 @@ export const KEYS = {
     firmware: "firmware",
   },
   snapmaker: {},
+  // Elegoo names most of its entities without a translation key: they are told apart by their name (see NAMES).
+  elegoo_printer: { print_status: "status", end_time: "end_time" },
+  // Anycubic Cloud: the ACE spools (ace_spools, secondary_ace_spools) are collected as units in resolve.
+  anycubic_cloud: {
+    job_state: "status",
+    job_progress: "progress",
+    job_time_remaining: "remaining",
+    job_eta: "end_time",
+    job_time_elapsed: "elapsed",
+    job_current_layer: "layer",
+    job_total_layers: "total_layers",
+    curr_nozzle_temp: "nozzle",
+    target_nozzle_temp: "nozzle_target",
+    curr_hotbed_temp: "bed",
+    target_hotbed_temp: "bed_target",
+    job_name: "task",
+    job_image_url: "cover",
+    print_speed_pct: "speed_pct",
+    fan_speed_pct: "fan_cooling",
+    printer_online: "online",
+    firmware_version: "firmware",
+    pause_print: "pause",
+    resume_print: "resume",
+    cancel_print: "stop",
+  },
+  dremel_3d_printer: {
+    job_phase: "status",
+    completion_time: "end_time",
+    progress: "progress",
+    elapsed_time: "elapsed",
+    extruder: "nozzle",
+    target_extruder_temperature: "nozzle_target",
+    platform_temperature: "bed",
+    target_platform_temperature: "bed_target",
+    job_name: "task",
+    filament: "material",
+    hours_used: "usage_hours",
+    pause_job: "pause",
+    resume_job: "resume",
+    cancel_job: "stop",
+  },
 };
+
+// Anycubic ACE units: translation key of their spools sensor (its `spool_info` attribute lists the four slots) and of
+// their temperature, per unit.
+export const ANYCUBIC_ACE = {
+  ace_spools: [1, "spools"],
+  ace_current_temperature: [1, "ams_temp"],
+  secondary_ace_spools: [2, "spools"],
+  secondary_ace_current_temperature: [2, "ams_temp"],
+};
+export const ACE_SLOTS = 4;
+
+// Elegoo Canvas (Centauri Carbon 2): its four slots A1…A4, each spread over sensors named "A1 Color", "A1 Name" and
+// "A1 Attributes" (state: the filament type); "Active Tray ID" names the slot in use (from 0).
+export const ELEGOO_SLOTS = [
+  ["sensor", /(^| )a(\d) attributes$/, "filament"],
+  ["sensor", /(^| )a(\d) color$/, "color"],
+  ["sensor", /(^| )a(\d) name$/, "name"],
+];
 
 // Snapmaker U1 toolheads: [domain, name pattern, part]; the tool's number is the pattern's first group.
 export const SNAPMAKER_TOOLS = [
@@ -213,6 +277,38 @@ export const CREALITY_CFS = {
 // end of the friendly name, or of the entity id), which these integrations write in English.
 // [domain, pattern, key]
 export const NAMES = {
+  elegoo_printer: [
+    ["sensor", /percent complete$/, "progress"],
+    ["sensor", /remaining print time$/, "remaining"],
+    ["sensor", /begin time$/, "start_time"],
+    ["sensor", /current print time$/, "elapsed"],
+    ["sensor", /current layer$/, "layer"],
+    ["sensor", /total layers$/, "total_layers"],
+    ["sensor", /(^| )nozzle temperature$/, "nozzle"],
+    ["sensor", /target nozzle temp(erature)?$/, "nozzle_target"],
+    ["sensor", /(^| )bed temperature$/, "bed"],
+    ["sensor", /target bed temp(erature)?$/, "bed_target"],
+    ["sensor", /box temp(erature)?$/, "chamber"],
+    ["sensor", /file name$/, "file"],
+    ["sensor", /print speed$/, "speed_pct"],
+    ["sensor", /model fan speed$/, "fan_cooling"],
+    ["sensor", /auxiliary fan speed$/, "fan_aux"],
+    ["sensor", /enclosure fan speed$/, "fan_chamber"],
+    ["sensor", /active tray id$/, "active_tray"],
+    ["fan", /model fan$/, "fanctl_cooling"],
+    ["fan", /auxiliary fan$/, "fanctl_aux"],
+    ["fan", /enclosure fan$/, "fanctl_chamber"],
+    ["image", /cover image$/, "cover"],
+    ["camera", /./, "camera"],
+    ["light", /chamber light$/, "light"],
+    ["button", /pause print$/, "pause"],
+    ["button", /resume print$/, "resume"],
+    ["button", /stop print$/, "stop"],
+  ],
+  dremel_3d_printer: [
+    ["camera", /./, "camera"],
+    ["binary_sensor", /(^| )door$/, "door"],
+  ],
   octoprint: [
     ["sensor", /current state$/, "status"],
     ["sensor", /job percentage$/, "progress"],
@@ -310,6 +406,7 @@ export const KEY_DOMAINS = {
   fan_heatbreak: ["sensor"],
   enclosure: ["binary_sensor"],
   active_tool: ["select"],
+  active_tray: ["sensor"],
 };
 
 // The printer's fans: [name, speed sensor key, fan entity key] (the fan entity, when there is one, opens its controls).
@@ -352,6 +449,40 @@ export const PHASES = {
   ha_creality_ws: { idle: "idle", printing: "printing", processing: "preparing", "self-testing": "preparing", paused: "paused", completed: "finished", stopped: "cancelled", error: "error", off: "offline" },
   snapmaker_u1: { standby: "idle", printing: "printing", paused: "paused", complete: "finished", cancelled: "cancelled", error: "error" },
   snapmaker: { idle: "idle", running: "printing", paused: "paused", stopped: "cancelled", completed: "finished", offline: "offline", unknown: "unknown" },
+  elegoo_printer: {
+    idle: "idle",
+    homing: "preparing",
+    dropping: "printing",
+    printing: "printing",
+    lifting: "printing",
+    pausing: "paused",
+    paused: "paused",
+    stopping: "stopping",
+    stopped: "cancelled",
+    complete: "finished",
+    file_checking: "preparing",
+    recovery: "attention",
+    printing_recovery: "printing",
+    loading: "preparing",
+    preheating: "preparing",
+    leveling: "preparing",
+    printers_checking: "preparing",
+    resuming: "printing",
+    error: "error",
+    resonance_testing: "preparing",
+    print_started: "printing",
+    auto_leveling_completed: "preparing",
+    preheating_completed: "preparing",
+    homing_completed: "preparing",
+    resonance_testing_completed: "preparing",
+    auto_feeding: "preparing",
+    filament_unloading: "preparing",
+    filament_unload_abnormal: "attention",
+    filament_unload_paused: "paused",
+  },
+  // Anycubic names a cancelled job "failed".
+  anycubic_cloud: { printing: "printing", paused: "paused", finished: "finished", failed: "cancelled", downloading: "preparing", checking: "preparing", preheating: "preparing", slicing: "preparing" },
+  dremel_3d_printer: { idle: "idle", building: "printing", preparing: "preparing", pausing: "paused", paused: "paused", resuming: "printing", abort: "cancelled", completed: "finished" },
 };
 // A printer built from `entities` alone: the states of every supported integration, the first one winning.
 PHASES.generic = Object.assign({}, ...Object.values(PHASES).reverse(), { complete: "finished", completed: "finished", cancelled: "cancelled", standby: "idle", ready: "idle", offline: "offline" });
@@ -359,6 +490,21 @@ PHASES.generic = Object.assign({}, ...Object.values(PHASES).reverse(), { complet
 // or in error (the print state then still shows the job it stopped).
 export const KLIPPER_PHASES = { ready: "idle", startup: "preparing", shutdown: "offline", error: "error" };
 export const KLIPPER_OVER = new Set(["offline", "error"]);
+
+// A status the integration's table does not know (a new firmware state, a printer built from its entities): its phase
+// guessed from the words in it, the first match winning, else unknown.
+export const PHASE_WORDS = [
+  ["error", ["error", "fault"]],
+  ["failed", ["fail"]],
+  ["paused", ["pause"]],
+  ["cancelled", ["cancel", "abort", "stopped"]],
+  ["stopping", ["stopping"]],
+  ["finished", ["finish", "complete", "done", "success"]],
+  ["preparing", ["prepar", "heat", "slic", "init", "level", "calibrat", "homing", "check", "download", "transfer", "load"]],
+  ["printing", ["print", "running", "busy", "build", "resum"]],
+  ["offline", ["offline", "disconnect"]],
+  ["idle", ["idle", "standby", "ready", "operational", "available"]],
+];
 
 export const PHASE_CLASS = {
   printing: "active",

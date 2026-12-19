@@ -142,4 +142,7 @@ export default {
   confirm_skip: "Pominąć {object} na {name}? Nie zostanie wydrukowany.",
   show_fans: "Pokaż wentylatory",
   show_objects: "Pokaż obiekty wydruku (aby pominąć jeden)",
+  cost: "Koszt",
+  filament_price: "Cena filamentu za kg (opcjonalnie)",
+  energy_price: "Cena energii za kWh (opcjonalnie)",
 };

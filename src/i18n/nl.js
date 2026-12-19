@@ -142,4 +142,7 @@ export default {
   confirm_skip: "{object} op {name} overslaan? Het wordt niet geprint.",
   show_fans: "Ventilatoren tonen",
   show_objects: "Objecten van de print tonen (om er een over te slaan)",
+  cost: "Kosten",
+  filament_price: "Filamentprijs per kg (optioneel)",
+  energy_price: "Stroomprijs per kWh (optioneel)",
 };

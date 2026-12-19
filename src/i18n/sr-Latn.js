@@ -142,4 +142,7 @@ export default {
   confirm_skip: "Preskočiti {object} na {name}? Neće biti odštampan.",
   show_fans: "Prikaži ventilatore",
   show_objects: "Prikaži objekte štampe (za preskakanje)",
+  cost: "Cena",
+  filament_price: "Cena filamenta po kg (opciono)",
+  energy_price: "Cena struje po kWh (opciono)",
 };

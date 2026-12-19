@@ -28,7 +28,7 @@ const click = (card, dataset, extra = []) => card._onClick({ composedPath: () =>
 test("every supported integration is found, with its main entities", () => {
   const m = pc.resolve(makeHass());
   const by = Object.fromEntries(m.printers.map((p) => [p.platform, p]));
-  assert.deepEqual(Object.keys(by).sort(), ["bambu_lab", "ha_creality_ws", "moonraker", "octoprint", "prusalink", "snapmaker", "snapmaker_u1"]);
+  assert.deepEqual(Object.keys(by).sort(), ["anycubic_cloud", "bambu_lab", "dremel_3d_printer", "elegoo_printer", "ha_creality_ws", "moonraker", "octoprint", "prusalink", "snapmaker", "snapmaker_u1"]);
   for (const p of ["bambu_lab", "ha_creality_ws", "moonraker", "octoprint", "prusalink"].map((k) => by[k])) {
     for (const key of ["status", "progress", "nozzle", "bed", "pause", "resume", "stop"]) assert.ok(p.e[key], `${p.platform}: ${key}`);
   }
@@ -1197,4 +1197,73 @@ test("review fixes: +N inside the AMS Lite's bar, the nozzle in use's diameter, 
   // The right nozzle (0.6 mm) is the one in use.
   assert.match(h2, /<span>Nozzle<\/span><\/div><div class="v ellipsis" title="0.6 mm · Hardened steel">/);
   assert.match(h2, /aria-label="Left nozzle 34°C"[^>]*><svg[\s\S]*?<span>L 34°C<\/span>/);
+});
+
+test("Elegoo, Anycubic and Dremel printers are found with their slots and states", () => {
+  const hass = makeHass();
+  const by = Object.fromEntries(pc.resolve(hass).printers.map((p) => [p.platform, p]));
+  const cc = by.elegoo_printer;
+  assert.equal(cc.e.status, "sensor.centauri_carbon_print_status");
+  assert.equal(cc.e.remaining, "sensor.centauri_carbon_remaining_print_time");
+  assert.equal(cc.e.nozzle_target, "sensor.centauri_carbon_target_nozzle_temp");
+  assert.equal(cc.e.camera, "camera.centauri_carbon_chamber_camera");
+  assert.equal(cc.ams[0].name, "Canvas");
+  const canvas = cc.ams[0].trays.map((id) => plain(pc.trayState(hass.states, cc, id).attributes));
+  assert.deepEqual(plain(canvas.map((a) => [a.type, a.color, a.active, a.empty])), [
+    ["PLA", "#e5484d", false, false],
+    ["PLA", "#f2f2f2", true, false],
+    ["PETG", "#2a7bd4", false, false],
+    [null, null, false, true],
+  ]);
+  // Remaining time in milliseconds: 3,120,000 ms = 52 min.
+  assert.equal(Math.round(pc.hoursOf(hass.states[cc.e.remaining]) * 60), 52);
+  const kobra = by.anycubic_cloud;
+  assert.equal(kobra.e.stop, "button.kobra_3_cancel_print");
+  assert.equal(kobra.ams[0].model, "ACE");
+  assert.equal(kobra.ams[0].e.ams_temp, "sensor.kobra_3_ace_current_temperature");
+  const ace = kobra.ams[0].trays.map((id) => plain(pc.trayState(hass.states, kobra, id)));
+  assert.equal(ace[0].attributes.color, "#ffc400");
+  assert.equal(ace[2].attributes.type, "PETG");
+  assert.ok(ace[3].attributes.empty);
+  assert.equal(ace[0].entity_id, "sensor.kobra_3_ace_spools");
+  const d45 = by.dremel_3d_printer;
+  assert.equal(d45.e.camera, "camera.dremel_3d45_camera");
+  assert.equal(d45.e.nozzle, "sensor.dremel_3d45_extruder");
+  for (const p of [cc, kobra, d45]) assert.equal(pc.phaseOf(p, hass.states), "printing");
+  assert.equal(pc.phaseOf(d45, { ...hass.states, "sensor.dremel_3d45_job_phase": { state: "abort" } }), "cancelled");
+  assert.equal(pc.phaseOf(kobra, { ...hass.states, "sensor.kobra_3_job_state": { state: "failed" } }), "cancelled");
+});
+
+test("their models are drawn", () => {
+  assert.equal(pc.elegooModel("Centauri Carbon 2"), "centauri");
+  assert.equal(pc.elegooModel("Neptune 4 Pro"), "neptune4");
+  assert.equal(pc.elegooModel("Neptune 4 Max"), "neptune4max");
+  assert.equal(pc.elegooModel("Saturn 4 Ultra"), null); // a resin printer: the generic drawing
+  assert.equal(pc.anycubicModel("Anycubic Kobra S1"), "kobras1");
+  assert.equal(pc.anycubicModel("Kobra 3 Max"), "kobra3max");
+  assert.equal(pc.anycubicModel("Kobra 3"), "kobra3");
+  assert.equal(pc.anycubicModel("Kobra 2 Neo"), "kobra2");
+  assert.equal(pc.dremelModel("3D45"), "dremel3d45");
+  assert.equal(pc.dremelModel("DigiLab 3D20"), "dremel3d20");
+  for (const device of ["Centauri Carbon", "Kobra 3", "Dremel 3D45"]) {
+    const card = newCard({ device });
+    assert.ok(html(card).includes('class="mscene"'), device);
+  }
+});
+
+test("a status no table knows is guessed from its words", () => {
+  assert.equal(pc.guessPhase("Printing from SD"), "printing");
+  assert.equal(pc.guessPhase("heating_bed"), "preparing");
+  assert.equal(pc.guessPhase("Print cancelled"), "cancelled");
+  assert.equal(pc.guessPhase("job_complete"), "finished");
+  assert.equal(pc.guessPhase("Standby"), "idle");
+  assert.equal(pc.guessPhase("brand new state"), "unknown");
+});
+
+test("the job's cost follows the prices, only when one is set", () => {
+  assert.ok(!html(newCard({ collapsed: [] })).includes(">Cost<"));
+  // 86.4 g at 20 per kg.
+  assert.ok(html(newCard({ collapsed: [], filament_price: 20 })).includes("≈ €1.73"));
+  // Electricity alone needs the plug's power: none on this printer, so no cost.
+  assert.ok(!html(newCard({ collapsed: [], energy_price: 0.25 })).includes("≈"));
 });

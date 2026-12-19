@@ -142,4 +142,7 @@ export default {
   confirm_skip: "Saltar {object} em {name}? Não será impresso.",
   show_fans: "Mostrar as ventoinhas",
   show_objects: "Mostrar os objetos da impressão (para saltar um)",
+  cost: "Custo",
+  filament_price: "Preço do filamento por kg (opcional)",
+  energy_price: "Preço da eletricidade por kWh (opcional)",
 };

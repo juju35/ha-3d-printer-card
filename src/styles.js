@@ -8,7 +8,7 @@ import { findPrinter, phaseOf, resolve, trayState } from "./registry-based-resol
 import { BADGES, printerSvg, ringSvg, spoolSvg } from "./printer-picture.js";
 import { bannerPrinterSvg, isNight, workshopSvg } from "./header-illustration.js";
 import { bambuModel, bannerModelSvg, modelPart, modelStageSvg, OPEN_MODELS } from "./model-picture.js";
-import { crealityModel } from "./creality-picture.js";
+import { anycubicModel, crealityModel, dremelModel, elegooModel } from "./creality-picture.js";
 import { snapmakerModel } from "./snapmaker-picture.js";
 import { rcMorph } from "./in-place-redraw.js";
 
@@ -724,7 +724,7 @@ export class PrinterBase extends HTMLElement {
       ...dev.trays,
       ...dev.spools,
       ...dev.ams.flatMap((u) => [...Object.values(u.e), ...u.trays]),
-      ...Object.values(dev.parts || {}).flatMap((p) => [p.color, p.percent]),
+      ...Object.values(dev.parts || {}).flatMap((p) => [p.color, p.percent, p.ace, p.name, p.active]),
     ].filter(Boolean);
     const phase = phaseOf(dev, h.states);
     const minute = JOB_PHASES.has(phase) || phase === "finished" ? Math.floor(Date.now() / 60000) : 0;
@@ -1084,7 +1084,8 @@ export class PrinterBase extends HTMLElement {
     if (action === "light" && entity) {
       return this._call(entity.split(".")[0], "toggle", { entity_id: entity });
     }
-    if (entity) this.dispatchEvent(new CustomEvent("hass-more-info", { detail: { entityId: entity }, bubbles: true, composed: true }));
+    // An ACE slot (`<sensor>#<index>`) opens its spools sensor.
+    if (entity) this.dispatchEvent(new CustomEvent("hass-more-info", { detail: { entityId: entity.split("#")[0] }, bubbles: true, composed: true }));
   }
 
   _openConfirm(confirm) {
@@ -1283,7 +1284,8 @@ export class PrinterBase extends HTMLElement {
   }
 
   // The model the card draws (Bambu Lab: A1, A1 mini, P1P, P1S, X1, H2D; Creality: K1, K1C, K1 SE, K1 Max, K2, K2 Pro,
-  // K2 Plus, Ender-3 V3, V3 KE, V3 Plus, Hi; Snapmaker: U1, J1, Artisan, 2.0 A150 / A250 / A350), null for any other printer or with `printer_picture: drawn` (the generic
+  // K2 Plus, Ender-3 V3, V3 KE, V3 Plus, Hi; Snapmaker: U1, J1, Artisan, 2.0 A150 / A250 / A350; Elegoo: Centauri
+  // Carbon, Neptune 4; Anycubic: Kobra S1, Kobra 2 / 3; Dremel: 3D20, 3D40, 3D45), null for any other printer or with `printer_picture: drawn` (the generic
   // drawn printer).
   _modelKind(dev) {
     if (this._config.printer_picture === "drawn") return null;
@@ -1291,6 +1293,9 @@ export class PrinterBase extends HTMLElement {
     if (dev.platform === "ha_creality_ws") return crealityModel(dev.model);
     if (dev.platform === "snapmaker_u1") return "u1";
     if (dev.platform === "snapmaker") return snapmakerModel(dev.model) || snapmakerModel(dev.name);
+    if (dev.platform === "elegoo_printer") return elegooModel(dev.model) || elegooModel(dev.name);
+    if (dev.platform === "anycubic_cloud") return anycubicModel(dev.model) || anycubicModel(dev.name);
+    if (dev.platform === "dremel_3d_printer") return dremelModel(dev.model) || dremelModel(dev.name);
     // A U1 through the Moonraker integration, known by its device's model or name.
     if (dev.platform === "moonraker" && /snapmaker ?u1/i.test(`${dev.model} ${dev.name}`)) return "u1";
     return null;
@@ -1993,6 +1998,33 @@ export class PrinterCard extends PrinterBase {
     return tiles;
   }
 
+  // The cost of the job so far (`filament_price` per kg, `energy_price` per kWh, both optional): its filament weight
+  // at the price of a kilo, plus the time printed at the smart plug's power — an estimate (« ≈ »), in Home Assistant's
+  // currency. Null when neither price is set or nothing to price is known.
+  _cost(dev, phase, weight, elapsed) {
+    if (!JOB_PHASES.has(phase) && phase !== "finished") return null;
+    const fp = Number(this._config.filament_price);
+    const ep = Number(this._config.energy_price);
+    let total = 0;
+    let priced = false;
+    if (fp > 0 && weight !== null) {
+      total += (weight / 1000) * fp;
+      priced = true;
+    }
+    const watts = num(this._s(dev.e.power_w));
+    if (ep > 0 && watts !== null && elapsed !== null) {
+      total += (elapsed * watts * ep) / 1000;
+      priced = true;
+    }
+    if (!priced) return null;
+    const currency = this._hass?.config?.currency || "EUR";
+    try {
+      return `≈ ${new Intl.NumberFormat(this._locale(), { style: "currency", currency }).format(total)}`;
+    } catch {
+      return `≈ ${fmtNum(total, this._locale(), 2)} ${currency}`;
+    }
+  }
+
   // One AMS slot or external spool: the spool drawn in its filament's color, as full as what is left, then the type,
   // the name and the percentage left. The slot in use is outlined; its spool turns while printing.
   _slot(dev, id, position = "") {
@@ -2067,6 +2099,8 @@ export class PrinterCard extends PrinterBase {
     if (elapsed !== null && (JOB_PHASES.has(phase) || phase === "finished")) tiles.push(this._tile(dev.e.elapsed, ICONS.timer_outline, this._t("elapsed"), esc(fmtHours(elapsed, locale))));
     const weight = num(this._s(dev.e.weight));
     if (weight !== null) tiles.push(this._tile(dev.e.weight, ICONS.weight, this._t("weight"), esc(fmtUnit(weight, "gram", locale, 1))));
+    const cost = this._cost(dev, phase, weight, elapsed);
+    if (cost !== null) tiles.push(this._tile(dev.e.weight || dev.e.power_w, ICONS.cash, this._t("cost"), esc(cost)));
     const len = this._s(dev.e.length);
     const lv = num(len);
     if (lv !== null) {

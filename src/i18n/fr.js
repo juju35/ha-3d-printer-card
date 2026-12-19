@@ -142,4 +142,7 @@ export default {
   confirm_skip: "Ignorer {object} sur {name} ? Il ne sera pas imprimé.",
   show_fans: "Afficher les ventilateurs",
   show_objects: "Afficher les objets de l'impression (pour en ignorer un)",
+  cost: "Coût",
+  filament_price: "Prix du filament au kg (facultatif)",
+  energy_price: "Prix de l'électricité au kWh (facultatif)",
 };

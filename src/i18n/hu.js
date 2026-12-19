@@ -142,4 +142,7 @@ export default {
   confirm_skip: "Kihagyja a(z) {object} objektumot ezen: {name}? Nem lesz kinyomtatva.",
   show_fans: "Ventilátorok megjelenítése",
   show_objects: "A nyomtatás objektumainak megjelenítése (kihagyáshoz)",
+  cost: "Költség",
+  filament_price: "Filament ára kg-onként (opcionális)",
+  energy_price: "Áram ára kWh-nként (opcionális)",
 };

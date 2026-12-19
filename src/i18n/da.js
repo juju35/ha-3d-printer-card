@@ -142,4 +142,7 @@ export default {
   confirm_skip: "Spring {object} over på {name}? Det bliver ikke printet.",
   show_fans: "Vis blæserne",
   show_objects: "Vis printets objekter (for at springe et over)",
+  cost: "Pris",
+  filament_price: "Filamentpris pr. kg (valgfri)",
+  energy_price: "Elpris pr. kWh (valgfri)",
 };
