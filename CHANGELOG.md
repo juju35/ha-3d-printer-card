@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.9.0 - 2026-12-19
+
+### Features
+- Show the Bambu Lab camera at full width with temperature overlays and the active AMS below. Switch back to the model with the cube button.
+- Show AMS slot labels, remaining filament and collapsed section summaries. Highlight temperature targets and fan speeds, and link the full HMS message to its sensor.
+
 ## 1.8.0 - 2026-12-14
 
 ### Features

@@ -395,6 +395,8 @@ test("preparing spins the ring and shows the stage; a failed print shows the HMS
   assert.match(p, /Heatbed preheating/);
   const f = html(newCard({}, makeHass(failed)));
   assert.match(f, /AMS slot 3 ran out of filament/);
+  assert.match(f, /class="alert-line clickable" role="button" tabindex="0" data-entity="binary_sensor.x1_carbon_hms_errors"/);
+  assert.equal(f.match(/data-entity="binary_sensor.x1_carbon_hms_errors"/g).length, 1);
   assert.match(f, /type-icon crit/);
   assert.match(f, /ph-failed/);
 });
@@ -607,7 +609,7 @@ test("the illustrated header: printer on its bench, status and progress, brand b
   assert.doesNotMatch(h, /class="header"/);
   assert.match(html(newCard({}, makeHass({ "sensor.x1_carbon_print_status": { state: "idle" } }))), /type-icon idle"/);
   const classic = html(newCard({ illustration: false }));
-  assert.match(classic, /class="header"/);
+  assert.match(classic, /class="header bambu"/);
   assert.doesNotMatch(classic, /class="banner/);
   const mini = html(newCard({}, makeHass(), pc.PrinterMiniCard));
   assert.match(mini, /class="banner has-zoom ph-printing/);
@@ -810,8 +812,8 @@ test("the model stage: the printer drawn with its live data placed on it, the pr
   assert.doesNotMatch(media, /<button/);
   assert.match(h, /<svg class="mscene" viewBox="0 0 400 320"/);
   // Nozzle on the toolhead, bed on the bed, the status on the printer's screen, Wi-Fi in the corner coloured by signal.
-  assert.match(h, /class="mpill "[^>]*data-entity="sensor.bambu_a1_nozzle_temperature"[^>]*aria-label="Nozzle 220°C \/ 220°C"/);
-  assert.match(h, /class="mpill r"[^>]*data-entity="sensor.bambu_a1_bed_temperature"[^>]*aria-label="Bed 59°C \/ 60°C"/);
+  assert.match(h, /class="mpill thermal at-goal"[^>]*data-entity="sensor.bambu_a1_nozzle_temperature"[^>]*aria-label="Nozzle 220°C \/ 220°C"/);
+  assert.match(h, /class="mpill thermal at-goal r"[^>]*data-entity="sensor.bambu_a1_bed_temperature"[^>]*aria-label="Bed 59°C \/ 60°C"/);
   assert.match(h, /class="mscreen"[^>]*>63 %<\/text>/);
   assert.match(h, /class="mpill corner w3"[^>]*data-entity="sensor.bambu_a1_wi_fi_signal"/);
   // The preview stands on the bed, coloured up to the layer printed (96 of 152).
@@ -842,7 +844,7 @@ test("the model stage: the printer drawn with its live data placed on it, the pr
   assert.doesNotMatch(html(newCard({ device: "Prusa MK4" })), /class="media model/);
 });
 
-test("the model stage's camera shows through the printer's window, filling it", () => {
+test("the Bambu camera fills a dedicated frame and returns to the model", () => {
   const added = [];
   const own = load();
   own.window.customElements.define(
@@ -863,14 +865,30 @@ test("the model stage's camera shows through the printer's window, filling it", 
   card.hass = makeHass();
   const h = card.shadowRoot.innerHTML;
   assert.match(h, /class="media model camera-in clickable"/);
-  assert.match(h, /<div class="mwin" style="left:24%;top:15.63%;width:52%;height:48.75%"><img class="pic"[^>]*><slot name="live"><\/slot>/);
+  assert.match(h, /class="media model camera-in clickable"[^>]+data-entity="camera.bambu_a1_camera"/);
+  assert.match(h, /class="mbox[^"]* wide-camera"/);
+  assert.match(h, /<div class="mwin" style=""><img class="pic"[^>]*><slot name="live"><\/slot>/);
   assert.equal(added[0].fitMode, "cover");
   // The temperatures move into the window's corners; the buttons switch back to the drawing and open the camera.
-  assert.match(h, /class="mpill r glass"[^>]*data-entity="sensor.bambu_a1_nozzle_temperature"/);
+  assert.match(h, /class="mpill thermal at-goal r glass"[^>]*data-entity="sensor.bambu_a1_nozzle_temperature"/);
   assert.match(h, /data-action="media_view" data-view="print"/);
   assert.match(h, /data-entity="camera.bambu_a1_camera" title="Open the camera"/);
   click(card, { action: "media_view", view: "print" });
   assert.equal(added[0].removed, true);
+  assert.doesNotMatch(card.shadowRoot.innerHTML, /class="mbox[^"]* wide-camera"/);
+});
+
+test("the Bambu camera respects hidden overlays and keeps the material summary", () => {
+  const h = html(newCard({ media_view: "camera", show_ams: false, show_temperatures: false, show_light: false }));
+  assert.doesNotMatch(h, /class="camera-ams"|class="mpill thermal|class="mlight|data-section="ams"/);
+  assert.match(h, /class="summary"><b>86\.4\s*g · 28\.91\s*m<\/b>/);
+});
+
+test("Bambu AMS distinguishes unavailable remaining filament from an actual zero", () => {
+  const id = "sensor.x1_carbon_ams_1_tray_1";
+  const render = (remain) => html(newCard({ collapsed: [] }, makeHass({ [id]: { attributes: { ...states[id].attributes, remain } } })));
+  assert.doesNotMatch(render(null), /class="fleft crit">0 %/);
+  assert.match(render(0), /class="fleft crit">0 %/);
 });
 
 test("the speed profile: buttons that set it, read-only when the printer takes no change", () => {
@@ -887,15 +905,16 @@ test("the speed profile: buttons that set it, read-only when the printer takes n
   assert.match(idle, /<span>Speed<\/span>/);
   // Hybrid / developer mode: read-only, and a notice in place of Pause and Stop.
   const ro = html(newCard({ device: "Bambu A1" }, makeHass(hybrid)));
-  assert.match(ro, /class="speed ro"/);
-  assert.match(ro, /<button class="sopt on" disabled aria-pressed="true"/);
+  assert.match(ro, /class="note speed-summary"/);
+  assert.match(ro, /<strong>Standard<\/strong>/);
+  assert.doesNotMatch(ro, /data-action="speed"/);
   assert.match(ro, /The speed can&#39;t be changed from Home Assistant right now/);
   assert.match(ro, /class="note notice" role="note"[\s\S]*Pause, resume and stop are blocked while the printer is in hybrid or developer mode\./);
   assert.doesNotMatch(ro, /data-cmd="pause"/);
   // No select at all (cloud mode): the profile from the sensor, read-only. Off: show_speed: false.
   const noSel = makeHass();
   delete noSel.states["select.bambu_a1_printing_speed"];
-  assert.match(html(newCard({ device: "Bambu A1" }, noSel)), /class="speed ro"/);
+  assert.match(html(newCard({ device: "Bambu A1" }, noSel)), /class="note speed-summary"/);
   assert.doesNotMatch(html(newCard({ device: "Bambu A1", show_speed: false })), /class="speed/);
 });
 
@@ -918,7 +937,8 @@ test("the smart plug's power and current, found on its device or set in entities
 
 test("the health line and the AMS gauges", () => {
   const h = html(newCard({ device: "Bambu A1" }));
-  assert.match(h, /<div class="health">[\s\S]*Online[\s\S]*No HMS error[\s\S]*class="chip clickable warn"[^>]*data-entity="update.bambu_a1_firmware_update"/);
+  assert.doesNotMatch(h, />Online</);
+  assert.match(h, /<div class="health">[\s\S]*No HMS error[\s\S]*class="chip clickable warn"[^>]*data-entity="update.bambu_a1_firmware_update"/);
   assert.doesNotMatch(html(newCard({ device: "Bambu A1", show_health: false })), /class="health"/);
   // The plain stage has no Wi-Fi on a picture: the line shows it.
   assert.match(html(newCard({ device: "Bambu A1", printer_picture: "drawn" })), /Wi-Fi -63 dBm/);
@@ -1066,7 +1086,7 @@ test("the drawing follows the printer: door and top cover open, the part fan tur
 
 test("fans: their speed in the tiles, the icon turning with it; a press opens the fan's controls", () => {
   const h = html(newCard());
-  assert.match(h, /class="tile clickable fan on" style="--spin:0.75s" role="button" tabindex="0" data-entity="fan.x1_carbon_cooling_fan"[\s\S]*?Part cooling[\s\S]*?80 %/);
+  assert.match(h, /class="tile clickable fan on" style="--spin:0.75s;--tint:13%" role="button" tabindex="0" data-entity="fan.x1_carbon_cooling_fan"[\s\S]*?Part cooling[\s\S]*?80 %/);
   assert.match(h, /data-entity="sensor.x1_carbon_aux_fan"[\s\S]*?Auxiliary fan[\s\S]*?40 %/);
   assert.match(h, /class="tile clickable fan" role="button" tabindex="0" data-entity="sensor.x1_carbon_chamber_fan"/);
   assert.doesNotMatch(html(newCard({ show_fans: false })), /class="tile clickable fan/);
@@ -1081,14 +1101,14 @@ test("AMS: drying with its temperature and time left, more units, multi-color fi
   const x1 = html(newCard({ collapsed: [] }));
   assert.match(x1, /<linearGradient id="pcm-mc1">/, "multi-color slot on the drawing");
   assert.match(x1, /<linearGradient id="pc-spool-sensor_x1_carbon_ams_1_tray_2-g">/, "and its spool in the section");
-  assert.match(x1, /title="PLA, Bambu PLA Basic, 64 %, 190–240 °C, K 0.020"/);
+  assert.match(x1, /title="A1 · PLA, Bambu PLA Basic, 64 %, 190–240 °C, K 0.020"/);
 });
 
 test("the print's objects: folded by default, a press skips one once confirmed, the skipped ones crossed out", () => {
   const hass = makeHass();
   const card = newCard({}, hass);
   assert.match(html(card), /data-section="objects" aria-expanded="false"/);
-  assert.match(html(card), /Objects · 3 \/ 4/);
+  assert.match(html(card), /Objects<\/span><span class="summary"><b>3 \/ 4<\/b>/);
   const open = newCard({ collapsed: [] }, hass);
   const h = html(open);
   assert.match(h, /<button class="obj" data-action="skip" data-object="409" data-label="Organizer tray"/);
@@ -1125,13 +1145,13 @@ test("review fixes: one nozzle drawn when the printer reports one, a fair object
   assert.equal(nozzles(html(newCard({ device: "Bambu H2D" }))), 2, "two on the H2D");
   // Skipped ids of an earlier print do not count.
   const stale = makeHass({ "sensor.x1_carbon_skipped_objects": { attributes: { objects: [2205, 9999, 8888] } } });
-  assert.match(html(newCard({}, stale)), /Objects · 3 \/ 4/);
+  assert.match(html(newCard({}, stale)), /Objects<\/span><span class="summary"><b>3 \/ 4<\/b>/);
   // The fan entity alone (no speed sensor): the tile and the toolhead's blades both follow it.
   const fanOnly = makeHass();
   delete fanOnly.states["sensor.x1_carbon_cooling_fan"];
   const h = html(newCard({}, fanOnly));
   assert.match(h, /class="mblades on" style="--mspin:0.75s"/);
-  assert.match(h, /class="tile clickable fan on" style="--spin:0.75s" role="button" tabindex="0" data-entity="fan.x1_carbon_cooling_fan"/);
+  assert.match(h, /class="tile clickable fan on" style="--spin:0.75s;--tint:13%" role="button" tabindex="0" data-entity="fan.x1_carbon_cooling_fan"/);
 });
 
 test("review fixes: +N inside the AMS Lite's bar, the nozzle in use's diameter, L / R not spoken twice", () => {

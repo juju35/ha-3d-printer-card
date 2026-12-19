@@ -114,6 +114,20 @@ export const fmtClock = (ms, locale, hass) => {
 };
 
 // Temperature value, rounded, in the unit of its sensor.
+export const temperatureTone = (s, target, key) => {
+  const celsius = (state) => {
+    const v = num(state);
+    return v !== null && state.attributes?.unit_of_measurement === "°F" ? (v - 32) / 1.8 : v;
+  };
+  const current = celsius(s);
+  const goal = celsius(target);
+  if (current === null) return "thermal";
+  if (goal !== null && goal > 0) {
+    return Math.abs(current - goal) <= 2 ? "thermal at-goal" : "thermal warm";
+  }
+  return current >= (key === "chamber" ? 35 : 45) ? "thermal warm" : "thermal cool";
+};
+
 export const fmtTemp = (s, locale) => {
   const v = num(s);
   if (v === null) return "—";
