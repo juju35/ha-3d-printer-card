@@ -1267,3 +1267,23 @@ test("the job's cost follows the prices, only when one is set", () => {
   // Electricity alone needs the plug's power: none on this printer, so no cost.
   assert.ok(!html(newCard({ collapsed: [], energy_price: 0.25 })).includes("≈"));
 });
+
+test("review fixes: guessed states, inactive ACE, whole-job cost", () => {
+  assert.equal(pc.guessPhase("printer_offline"), "offline");
+  assert.equal(pc.guessPhase("not_printing"), "idle");
+  assert.equal(pc.guessPhase("No job"), "idle");
+  // A second ACE whose spools sensor is inactive is not drawn.
+  const hass = makeHass();
+  hass.entities = { ...hass.entities, "sensor.kobra_3_secondary_ace_spools": { entity_id: "sensor.kobra_3_secondary_ace_spools", device_id: "kobra", platform: "anycubic_cloud", translation_key: "secondary_ace_spools" } };
+  hass.states["sensor.kobra_3_secondary_ace_spools"] = { entity_id: "sensor.kobra_3_secondary_ace_spools", state: "inactive", attributes: {} };
+  const { dev } = pc.findPrinter(hass, { device: "Kobra 3" });
+  assert.equal(dev.ams.length, 1);
+  // The A1 prints at 142 W, 30 min done and 41 min left: the whole 71 min at that power.
+  const elapsed = { "sensor.bambu_a1_print_elapsed_time": { state: "30", attributes: { unit_of_measurement: "min" } } };
+  const h = makeHass(elapsed);
+  h.entities = { ...h.entities, "sensor.bambu_a1_print_elapsed_time": { entity_id: "sensor.bambu_a1_print_elapsed_time", device_id: "a1", platform: "bambu_lab", translation_key: "print_elapsed_time" } };
+  const card = newCard({ device: "Bambu A1", power_entity: "switch.a1_plug", collapsed: [], energy_price: 1 }, h);
+  const left = pc.hoursOf(h.states["sensor.bambu_a1_remaining_time"]);
+  const expected = ((0.5 + left) * 142) / 1000;
+  assert.ok(html(card).includes(`≈ €${expected.toFixed(2)}`), `${expected.toFixed(2)}`);
+});

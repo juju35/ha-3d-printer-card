@@ -212,7 +212,7 @@ export const KEYS = {
     print_speed_pct: "speed_pct",
     fan_speed_pct: "fan_cooling",
     printer_online: "online",
-    firmware_version: "firmware",
+    fw_version: "firmware",
     pause_print: "pause",
     resume_print: "resume",
     cancel_print: "stop",
@@ -492,8 +492,10 @@ export const KLIPPER_PHASES = { ready: "idle", startup: "preparing", shutdown: "
 export const KLIPPER_OVER = new Set(["offline", "error"]);
 
 // A status the integration's table does not know (a new firmware state, a printer built from its entities): its phase
-// guessed from the words in it, the first match winning, else unknown.
+// guessed from the words in it, the first match winning, else unknown. Offline comes first ("printer_offline" is not
+// printing); a negated state ("not_printing", "no_job") is idle (see guessPhase).
 export const PHASE_WORDS = [
+  ["offline", ["offline", "disconnect", "unreachable"]],
   ["error", ["error", "fault"]],
   ["failed", ["fail"]],
   ["paused", ["pause"]],
@@ -502,7 +504,6 @@ export const PHASE_WORDS = [
   ["finished", ["finish", "complete", "done", "success"]],
   ["preparing", ["prepar", "heat", "slic", "init", "level", "calibrat", "homing", "check", "download", "transfer", "load"]],
   ["printing", ["print", "running", "busy", "build", "resum"]],
-  ["offline", ["offline", "disconnect"]],
   ["idle", ["idle", "standby", "ready", "operational", "available"]],
 ];
 

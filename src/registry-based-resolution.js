@@ -354,6 +354,11 @@ export const findPrinter = (hass, config) => {
   let base = config.device ? m.printers.find((p) => p.id === config.device || p.name === config.device) : m.printers[0];
   if (!base && (extra.status || extra.progress)) base = customPrinter(hass, config);
   if (!base) return { error: m.printers.length ? "unknown_device" : "no_device" };
+  // An Anycubic ACE that is not connected keeps its entities ("inactive", no spool_info): it is not drawn.
+  if (base.ams.some((u) => u.model === "ACE")) {
+    const live = base.ams.filter((u) => u.model !== "ACE" || hass.states[u.trays[0]?.split("#")[0]]?.state === "active");
+    if (live.length !== base.ams.length) base = { ...base, ams: live };
+  }
   if (config.camera_entity) extra.camera = config.camera_entity;
   if (config.light_entity) extra.light = config.light_entity;
   if (config.power_entity) extra.power = config.power_entity;
@@ -379,6 +384,7 @@ export const findPrinter = (hass, config) => {
 // offline or unknown.
 export const guessPhase = (state) => {
   const v = String(state ?? "").toLowerCase().replace(/[\s-]+/g, "_");
+  if (/(^|_)(not|no|non)_/.test(v)) return "idle";
   for (const [phase, words] of PHASE_WORDS) if (words.some((w) => v.includes(w))) return phase;
   return "unknown";
 };

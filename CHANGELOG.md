@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.10.1 - 2026-12-19
+
+### Fixes
+- Job cost: an estimate of the whole job — the filament weight of the print, plus its whole duration (elapsed + remaining) at the plug's power while printing; no longer recomputed from the idle power once the print has ended.
+- A state guessed from its words: offline before printing (« printer_offline »), a negated state (« not_printing ») is idle.
+- Anycubic: a second ACE that is not connected is no longer drawn as four empty slots; the firmware update shows.
+
 ## 1.10.0 - 2026-12-19
 
 ### Features
