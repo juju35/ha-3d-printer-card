@@ -400,7 +400,7 @@ export const FULL_STYLE = `
   .mlight[disabled] { opacity: .5; cursor: default; }
   @container (max-width: 320px) {
     .mpill { height: 18px; padding: 0 6px 0 4px; font-size: 10.5px; gap: 3px; }
-    .mpill small, .mpill.hum { display: none; }
+    .mlayer .mpill small, .mlayer .mpill.hum { display: none; }
     .mpill .icon { width: 12px; height: 12px; }
     .mlight { width: 24px; height: 24px; }
   }
