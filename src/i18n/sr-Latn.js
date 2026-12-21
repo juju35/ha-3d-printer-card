@@ -145,4 +145,5 @@ export default {
   cost: "Cena",
   filament_price: "Cena filamenta po kg (opciono)",
   energy_price: "Cena struje po kWh (opciono)",
+  energy_price_entity: "Senzor cene struje (po kWh, opciono)",
 };

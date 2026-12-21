@@ -145,4 +145,5 @@ export default {
   cost: "Strošek",
   filament_price: "Cena filamenta na kg (neobvezno)",
   energy_price: "Cena elektrike na kWh (neobvezno)",
+  energy_price_entity: "Senzor cene elektrike (na kWh, neobvezno)",
 };

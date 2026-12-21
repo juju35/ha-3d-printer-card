@@ -145,4 +145,5 @@ export default {
   cost: "Költség",
   filament_price: "Filament ára kg-onként (opcionális)",
   energy_price: "Áram ára kWh-nként (opcionális)",
+  energy_price_entity: "Áramár-érzékelő (kWh-nként, opcionális)",
 };

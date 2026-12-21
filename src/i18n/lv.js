@@ -145,4 +145,5 @@ export default {
   cost: "Izmaksas",
   filament_price: "Filamenta cena par kg (neobligāti)",
   energy_price: "Elektrības cena par kWh (neobligāti)",
+  energy_price_entity: "Elektrības cenas sensors (par kWh, neobligāti)",
 };

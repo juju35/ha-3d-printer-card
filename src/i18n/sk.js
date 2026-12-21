@@ -145,4 +145,5 @@ export default {
   cost: "Cena",
   filament_price: "Cena filamentu za kg (voliteľné)",
   energy_price: "Cena elektriny za kWh (voliteľné)",
+  energy_price_entity: "Senzor ceny elektriny (za kWh, voliteľné)",
 };

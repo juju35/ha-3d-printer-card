@@ -29,6 +29,23 @@ export const num = (s) => {
   const v = parseFloat(s.state);
   return Number.isFinite(v) ? v : null;
 };
+// The price of a kWh, in the currency's main unit: `energy_price_entity` (its unit read: cents, per MWh or Wh), else
+// the fixed `energy_price`. A running total of money (a cost sensor, « € » with a state class of total) is no price.
+// Null when there is none.
+export const energyPrice = (hass, config) => {
+  const s = hass?.states?.[config.energy_price_entity];
+  const v = num(s);
+  if (v !== null) {
+    const unit = String(s.attributes?.unit_of_measurement || "").trim();
+    if (unit.includes("/") || !/^total/.test(s.attributes?.state_class || "")) {
+      const cents = /^(?:cts?|c|¢|cents?|p|pence|öre|øre|gr)\s*(?:\/|$)/i.test(unit) ? 0.01 : 1;
+      const per = /\/\s*MWh$/i.test(unit) ? 0.001 : /\/\s*Wh$/i.test(unit) ? 1000 : 1;
+      return v * cents * per;
+    }
+  }
+  const fixed = Number(config.energy_price);
+  return fixed > 0 ? fixed : null;
+};
 export const pretty = (v) => {
   const s = String(v ?? "").replace(/_/g, " ").trim();
   return s ? s.charAt(0).toUpperCase() + s.slice(1) : "—";

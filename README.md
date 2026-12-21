@@ -201,6 +201,9 @@ collapsed:
 camera_entity: camera.x1_carbon_camera
 light_entity: light.x1_carbon_chamber_light
 power_entity: switch.x1_carbon_plug
+filament_price: 20
+energy_price: 0.2
+energy_price_entity: sensor.electricity_price
 entities:
   chamber: sensor.enclosure_temperature
   power_w: sensor.x1_carbon_plug_power
@@ -250,6 +253,7 @@ language: fr
 | `camera_entity` | both | — | Camera or image entity to show instead of the integration's camera |
 | `filament_price` | both | — | Price of a kilo of filament: adds the estimated **cost of the whole job** to the print job section (its filament weight, as the slicer gives it for the whole print, at this price, plus the electricity below), « ≈ », in Home Assistant's currency |
 | `energy_price` | both | — | Price of a kWh: adds the electricity to the job's cost — the job's whole duration (elapsed + remaining) at the smart plug's power while it prints (`power_entity`, or `power_w` in `entities`); after the end, the last estimate stays |
+| `energy_price_entity` | both | — | Entity giving the current price of a kWh (a `sensor`, `input_number` or `number`), instead of the fixed `energy_price`, which is used while the entity is unavailable ([#54](https://github.com/juju35/ha-3d-printer-card/issues/54)) — the same one as *Use an entity with current price* in the Energy dashboard. Its unit is read: €/kWh, ct/kWh, €/MWh…; no unit counts as your currency per kWh. The whole job is priced at the current rate. A sensor of the **total cost** in € is not a price and is ignored |
 | `light_entity` | both | — | Light or switch entity for the light button |
 | `power_entity` | both | — | Switch (a smart plug, Zigbee or other), light or input boolean that powers the printer: adds a power button. Turning it on is immediate; turning it off asks for a confirmation (which warns when a print is under way). The button stays while the printer is off or offline. The power (W) and current (A) sensors of the same device show as tiles |
 | `entities` | both | — | Entities set by hand, by key, on top of the ones found: `status`, `progress`, `remaining`, `end_time`, `start_time`, `layer`, `total_layers`, `nozzle`, `nozzle_target`, `bed`, `bed_target`, `chamber`, `chamber_target`, `file`, `cover`, `camera`, `light`, `power`, `power_w`, `current`, `wifi`, `online`, `firmware`, `hybrid`, `speed_select`, `door`, `top_cover`, `fan_cooling`, `fan_aux`, `fan_chamber`, `fan_exhaust`, `elapsed`, `nozzle_type`, `nozzle_diameter`, `bed_type`, `usage_hours`, `objects`, `skipped`, `pause`, `resume`, `continue`, `stop`, `weight`, `length`, `speed`, `material`. YAML only (the visual editor keeps it) |

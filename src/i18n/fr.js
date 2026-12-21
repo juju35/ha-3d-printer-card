@@ -145,4 +145,5 @@ export default {
   cost: "Coût",
   filament_price: "Prix du filament au kg (facultatif)",
   energy_price: "Prix de l'électricité au kWh (facultatif)",
+  energy_price_entity: "Capteur du prix de l'électricité (au kWh, facultatif)",
 };

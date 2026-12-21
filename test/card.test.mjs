@@ -1268,6 +1268,34 @@ test("the job's cost follows the prices, only when one is set", () => {
   assert.ok(!html(newCard({ collapsed: [], energy_price: 0.25 })).includes("≈"));
 });
 
+test("the kWh price comes from `energy_price_entity`, its unit read, else from `energy_price` (#54)", () => {
+  const price = (state, attributes = {}, config = {}) =>
+    pc.energyPrice({ states: { "sensor.price": { state, attributes } } }, { energy_price_entity: "sensor.price", ...config });
+  const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} ≠ ${b}`);
+  near(price("0.21", { unit_of_measurement: "€/kWh" }), 0.21);
+  near(price("0.21"), 0.21);
+  near(price("21", { unit_of_measurement: "ct/kWh" }), 0.21);
+  near(price("210", { unit_of_measurement: "EUR/MWh" }), 0.21);
+  near(price("1.5", { unit_of_measurement: "CZK/kWh" }), 1.5);
+  near(price("-0.02", { unit_of_measurement: "EUR/kWh" }), -0.02);
+  // Unavailable, or a running total of money: the fixed price, else none.
+  near(price("unavailable", {}, { energy_price: 0.25 }), 0.25);
+  assert.equal(price("unavailable"), null);
+  assert.equal(price("812.4", { unit_of_measurement: "EUR", device_class: "monetary", state_class: "total" }), null);
+  assert.equal(pc.energyPrice({ states: {} }, {}), null);
+  // On the card, kept while the entity drops out, and a new price redraws it.
+  const h = makeHass({ "sensor.bambu_a1_print_elapsed_time": { state: "30", attributes: { unit_of_measurement: "min" } }, "sensor.price": { state: "100", attributes: { unit_of_measurement: "ct/kWh" } } });
+  h.entities = { ...h.entities, "sensor.bambu_a1_print_elapsed_time": { entity_id: "sensor.bambu_a1_print_elapsed_time", device_id: "a1", platform: "bambu_lab", translation_key: "print_elapsed_time" } };
+  const card = newCard({ device: "Bambu A1", power_entity: "switch.a1_plug", collapsed: [], energy_price_entity: "sensor.price" }, h);
+  const kwh = ((0.5 + pc.hoursOf(h.states["sensor.bambu_a1_remaining_time"])) * 142) / 1000;
+  assert.ok(html(card).includes(`≈ €${kwh.toFixed(2)}`));
+  const at = (state) => ({ ...h, states: { ...h.states, "sensor.price": { state, attributes: { unit_of_measurement: "ct/kWh" } } } });
+  card.hass = at("unavailable");
+  assert.ok(html(card).includes(`≈ €${kwh.toFixed(2)}`));
+  card.hass = at("200");
+  assert.ok(html(card).includes(`≈ €${(2 * kwh).toFixed(2)}`));
+});
+
 test("review fixes: guessed states, inactive ACE, whole-job cost", () => {
   assert.equal(pc.guessPhase("printer_offline"), "offline");
   assert.equal(pc.guessPhase("not_printing"), "idle");

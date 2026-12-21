@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.11.0 - 2026-12-21
+
+### Features
+- Job cost: the new `energy_price_entity` option (both cards, also in the visual editor) reads the price of a kWh from an entity, the one of the Energy dashboard for instance (#54), in €/kWh, ct/kWh or €/MWh. The fixed `energy_price` still works, and takes over while the entity is unavailable.
+
 ## 1.10.1 - 2026-12-19
 
 ### Fixes

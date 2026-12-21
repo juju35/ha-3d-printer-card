@@ -145,4 +145,5 @@ export default {
   cost: "Κόστος",
   filament_price: "Τιμή νήματος ανά kg (προαιρετικό)",
   energy_price: "Τιμή ρεύματος ανά kWh (προαιρετικό)",
+  energy_price_entity: "Αισθητήρας τιμής ρεύματος (ανά kWh, προαιρετικό)",
 };

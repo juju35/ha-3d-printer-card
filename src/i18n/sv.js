@@ -145,4 +145,5 @@ export default {
   cost: "Kostnad",
   filament_price: "Filamentpris per kg (valfritt)",
   energy_price: "Elpris per kWh (valfritt)",
+  energy_price_entity: "Sensor för elpriset (per kWh, valfritt)",
 };

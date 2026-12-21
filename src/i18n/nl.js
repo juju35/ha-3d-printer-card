@@ -145,4 +145,5 @@ export default {
   cost: "Kosten",
   filament_price: "Filamentprijs per kg (optioneel)",
   energy_price: "Stroomprijs per kWh (optioneel)",
+  energy_price_entity: "Sensor voor de stroomprijs (per kWh, optioneel)",
 };
