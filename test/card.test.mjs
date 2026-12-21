@@ -1294,6 +1294,11 @@ test("the kWh price comes from `energy_price_entity`, its unit read, else from `
   assert.ok(html(card).includes(`≈ €${kwh.toFixed(2)}`));
   card.hass = at("200");
   assert.ok(html(card).includes(`≈ €${(2 * kwh).toFixed(2)}`));
+  // A new job (its elapsed time gone back) while the entity is down: not the previous job's cost.
+  const next = at("unavailable");
+  next.states["sensor.bambu_a1_print_elapsed_time"] = { state: "1", attributes: { unit_of_measurement: "min" } };
+  card.hass = next;
+  assert.ok(!html(card).includes("≈"));
 });
 
 test("review fixes: guessed states, inactive ACE, whole-job cost", () => {

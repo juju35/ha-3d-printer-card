@@ -1999,11 +1999,11 @@ export class PrinterCard extends PrinterBase {
     return tiles;
   }
 
-  // The estimated cost of the whole job (`filament_price` per kg, `energy_price` or `energy_price_entity` per kWh, all optional), in Home
-  // Assistant's currency: the job's filament weight (the slicer's figure for the whole print) at the price of a kilo,
+  // The estimated cost of the whole job (`filament_price` per kg, `energy_price` or `energy_price_entity` per kWh, all
+  // optional), in Home Assistant's currency: the job's filament weight (the slicer's figure for the whole print) at the price of a kilo,
   // plus the job's whole duration (elapsed + remaining) at the smart plug's power while it prints. The electricity is
   // read only while a job runs (a finished printer draws its idle power): once it ends, the last estimate is kept,
-  // as while the price's entity is unavailable.
+  // as while the price's entity is unavailable (not for a new job: another start, or an elapsed time gone back).
   // Null when neither price is set or nothing to price is known.
   _cost(dev, phase, weight, elapsed) {
     if (!JOB_PHASES.has(phase) && phase !== "finished") return null;
@@ -2021,9 +2021,11 @@ export class PrinterCard extends PrinterBase {
       const job = `${dev.id}:${this._s(dev.e.start_time)?.state ?? ""}`;
       const running = JOB_PHASES.has(phase);
       if (running && ep !== null && watts !== null && elapsed !== null) {
-        this._energyCost = { job, value: ((elapsed + (left ?? 0)) * watts * ep) / 1000 };
-      } else if ((running && ep !== null) || this._energyCost?.job !== job) {
+        this._energyCost = { job, elapsed, value: ((elapsed + (left ?? 0)) * watts * ep) / 1000 };
+      } else if ((running && ep !== null) || this._energyCost?.job !== job || (running && elapsed !== null && elapsed < this._energyCost.elapsed)) {
         this._energyCost = null;
+      } else if (running && elapsed !== null) {
+        this._energyCost.elapsed = elapsed;
       }
       if (this._energyCost) {
         total += this._energyCost.value;
