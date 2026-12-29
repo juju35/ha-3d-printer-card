@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.11.2 - 2026-12-29
+
+### Performance
+- The card is a quarter lighter (404 → 304 KB, 175 → 101 KB compressed): the brand logos it carries are stored at the size they are shown, in fewer colors.
+
 ## 1.11.1 - 2026-12-27
 
 ### Fixes
