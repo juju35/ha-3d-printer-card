@@ -92,6 +92,7 @@ export default {
   power_entity: "Barošanas slēdzis (neobligāts)",
   zoom: "Detaļu poga",
   zoom_helper: "Pārslēdz mini kartīti uz pilnās kartītes saturu un atpakaļ",
+  animations: "Animācijas",
   illustration: "Rādīt ilustrāciju",
   illustration_theme: "Ilustrācijas motīvs",
   theme_auto: "Automātiski (seko tēmai)",

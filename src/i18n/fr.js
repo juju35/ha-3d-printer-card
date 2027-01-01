@@ -92,6 +92,7 @@ export default {
   power_entity: "Interrupteur d'alimentation (facultatif)",
   zoom: "Bouton de détail",
   zoom_helper: "Bascule la mini-carte vers le contenu de la carte complète, et retour",
+  animations: "Animations",
   illustration: "Afficher l'illustration",
   illustration_theme: "Thème de l'illustration",
   theme_auto: "Automatique (suit le thème)",

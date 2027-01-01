@@ -92,6 +92,7 @@ export default {
   power_entity: "Stromschalter (optional)",
   zoom: "Detail-Taste",
   zoom_helper: "Schaltet die Mini-Karte auf den Inhalt der vollständigen Karte um und zurück",
+  animations: "Animationen",
   illustration: "Illustration anzeigen",
   illustration_theme: "Thema der Illustration",
   theme_auto: "Automatisch (folgt dem Thema)",

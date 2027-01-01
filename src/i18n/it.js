@@ -92,6 +92,7 @@ export default {
   power_entity: "Interruttore di alimentazione (facoltativo)",
   zoom: "Pulsante dettagli",
   zoom_helper: "Passa la mini scheda al contenuto della scheda completa e viceversa",
+  animations: "Animazioni",
   illustration: "Mostra l'illustrazione",
   illustration_theme: "Tema dell'illustrazione",
   theme_auto: "Automatico (segue il tema)",
