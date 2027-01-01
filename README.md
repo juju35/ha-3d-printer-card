@@ -231,6 +231,7 @@ language: fr
 | `device` | both | First printer | Printer to display: its name (as shown in Home Assistant) or its device id (set by the visual editor) |
 | `title` | both | Device name | Card title |
 | `illustration` | both | `true` | Illustrated header: the printer on its workshop bench, drawn in its state, with the status pill on the title's line. `false`: classic header with the status chip |
+| `animations` | both | `true` | The animations and the transitions: `false` stops everything that moves in this card, as the reduced motion setting of the system does for all of them |
 | `illustration_theme` | both | `auto` | Picture of the illustrated header: `auto` (follows the Home Assistant theme: night with a dark theme, day with a light theme), `day` or `night` |
 | `printer_picture` | both | `model` | Picture of a Bambu Lab, Creality or Snapmaker printer: `model` draws it as itself (Bambu Lab A1, A1 mini, P1P, P1S, X1 / X1E, H2D; Creality K1, K1C, K1 SE, K1 Max, K2, K2 Pro, K2 Plus, Ender-3 V3, V3 KE, V3 Plus, Hi; Snapmaker U1, J1 / J1s, Artisan, 2.0 A150 / A250 / A350; recognized from its device's model) with the live data placed on it and the camera through its window (or at full width, see `camera_layout`); `drawn` keeps the generic drawn printer and the plain stage. Other printers always get the generic one. The drawn stage keeps its shape, at most 440 px high, centred on a wide card |
 | `show_title` | both | `true` | Show the title in the header (e.g. `false` under a section heading of your own) |

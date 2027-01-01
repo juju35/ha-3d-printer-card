@@ -92,6 +92,7 @@ export default {
   power_entity: "Interruptor de alimentação (opcional)",
   zoom: "Botão de detalhe",
   zoom_helper: "Alterna o mini cartão para o conteúdo do cartão completo e vice-versa",
+  animations: "Animações",
   illustration: "Mostrar a ilustração",
   illustration_theme: "Tema da ilustração",
   theme_auto: "Automático (segue o tema)",

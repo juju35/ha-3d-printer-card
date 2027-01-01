@@ -92,6 +92,7 @@ export default {
   power_entity: "Прекидач напајања (опционо)",
   zoom: "Дугме за детаље",
   zoom_helper: "Пребацује мини картицу на садржај пуне картице и назад",
+  animations: "Анимације",
   illustration: "Прикажи илустрацију",
   illustration_theme: "Тема илустрације",
   theme_auto: "Аутоматски (прати тему)",

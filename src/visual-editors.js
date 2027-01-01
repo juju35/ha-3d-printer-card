@@ -82,6 +82,7 @@ export class PrinterCardEditor extends PrinterEditorBase {
   static get toggles() {
     return [
       ["illustration", true],
+      ["animations", true],
       ["show_title", true],
       ["show_subtitle", true],
       ["show_controls", true],

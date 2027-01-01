@@ -93,6 +93,7 @@ export default {
   power_entity: "Power switch (optional)",
   zoom: "Detail button",
   zoom_helper: "Switches the mini card to the full card's content and back",
+  animations: "Animations",
   illustration: "Show the illustration",
   illustration_theme: "Illustration theme",
   theme_auto: "Automatic (follows the theme)",

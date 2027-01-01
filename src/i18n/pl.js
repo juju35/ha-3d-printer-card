@@ -92,6 +92,7 @@ export default {
   power_entity: "Przełącznik zasilania (opcjonalnie)",
   zoom: "Przycisk szczegółów",
   zoom_helper: "Przełącza mini kartę na zawartość pełnej karty i z powrotem",
+  animations: "Animacje",
   illustration: "Pokaż ilustrację",
   illustration_theme: "Motyw ilustracji",
   theme_auto: "Automatycznie (według motywu)",

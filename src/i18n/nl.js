@@ -92,6 +92,7 @@ export default {
   power_entity: "Voedingsschakelaar (optioneel)",
   zoom: "Detailknop",
   zoom_helper: "Schakelt de minikaart naar de inhoud van de volledige kaart en terug",
+  animations: "Animaties",
   illustration: "Illustratie tonen",
   illustration_theme: "Thema van de illustratie",
   theme_auto: "Automatisch (volgt het thema)",

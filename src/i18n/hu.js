@@ -92,6 +92,7 @@ export default {
   power_entity: "Tápkapcsoló (nem kötelező)",
   zoom: "Részletek gomb",
   zoom_helper: "A mini kártyát a teljes kártya tartalmára váltja, és vissza",
+  animations: "Animációk",
   illustration: "Illusztráció megjelenítése",
   illustration_theme: "Az illusztráció témája",
   theme_auto: "Automatikus (a témát követi)",

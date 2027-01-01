@@ -92,6 +92,7 @@ export default {
   power_entity: "Strömbrytare (valfri)",
   zoom: "Detaljknapp",
   zoom_helper: "Växlar minikortet till det fullständiga kortets innehåll och tillbaka",
+  animations: "Animationer",
   illustration: "Visa illustrationen",
   illustration_theme: "Illustrationens tema",
   theme_auto: "Automatiskt (följer temat)",

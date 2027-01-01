@@ -92,6 +92,7 @@ export default {
   power_entity: "Comutator de alimentare (opțional)",
   zoom: "Buton de detalii",
   zoom_helper: "Comută mini cardul la conținutul cardului complet și înapoi",
+  animations: "Animații",
   illustration: "Afișează ilustrația",
   illustration_theme: "Tema ilustrației",
   theme_auto: "Automat (urmează tema)",

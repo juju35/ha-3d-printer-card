@@ -92,6 +92,7 @@ export default {
   power_entity: "Stikalo za napajanje (neobvezno)",
   zoom: "Gumb za podrobnosti",
   zoom_helper: "Preklopi mini kartico na vsebino celotne kartice in nazaj",
+  animations: "Animacije",
   illustration: "Prikaži ilustracijo",
   illustration_theme: "Tema ilustracije",
   theme_auto: "Samodejno (sledi temi)",

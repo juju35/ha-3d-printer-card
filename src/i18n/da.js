@@ -92,6 +92,7 @@ export default {
   power_entity: "Strømkontakt (valgfri)",
   zoom: "Detaljeknap",
   zoom_helper: "Skifter minikortet til det fulde korts indhold og tilbage",
+  animations: "Animationer",
   illustration: "Vis illustrationen",
   illustration_theme: "Illustrationens tema",
   theme_auto: "Automatisk (følger temaet)",

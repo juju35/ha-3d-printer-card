@@ -92,6 +92,7 @@ export default {
   power_entity: "Vypínač napájení (volitelné)",
   zoom: "Tlačítko podrobností",
   zoom_helper: "Přepne mini kartu na obsah úplné karty a zpět",
+  animations: "Animace",
   illustration: "Zobrazit ilustraci",
   illustration_theme: "Motiv ilustrace",
   theme_auto: "Automaticky (podle motivu)",
